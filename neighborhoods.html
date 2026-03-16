@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>W&L Neighborhoods — Housing Reviews</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#003594;--blue2:#002070;--gold:#C8A84B;--gold-lt:#f0d078;
+  --white:#fff;--off:#f7f8fa;
+  --g100:#f1f3f6;--g200:#e2e6ed;--g300:#cdd2db;--g400:#9aa3b0;--g600:#5a6272;--g800:#2c3242;
+  --star:#f5a623;--rad:14px;
+  --sh:0 2px 14px rgba(0,0,0,.08);--sh2:0 8px 30px rgba(0,0,0,.14);
+}
+html,body{height:100%}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--off);color:var(--g800);line-height:1.6}
+button{cursor:pointer;font-family:inherit;border:none}
+a{text-decoration:none;color:inherit}
+
+/* ── NAV ── */
+nav{background:var(--blue);color:#fff;padding:0 1.75rem;height:60px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,.25);position:sticky;top:0;z-index:200}
+.logo{display:flex;align-items:center;gap:.55rem;font-size:1.2rem;font-weight:800;cursor:pointer}
+.logo .acc{color:var(--gold)}
+.logo .badge{background:var(--gold);color:var(--blue);font-size:.6rem;font-weight:800;padding:2px 7px;border-radius:20px}
+.nav-right{display:flex;align-items:center;gap:1rem;font-size:.85rem;opacity:.8}
+.nav-right span{cursor:pointer;transition:opacity .15s}
+.nav-right span:hover{opacity:1}
+
+/* ── BREADCRUMB ── */
+.breadcrumb{max-width:900px;margin:0 auto;padding:1rem 1.5rem .25rem;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--g400)}
+.bc-link{cursor:pointer;color:var(--blue);font-weight:600}
+.bc-link:hover{text-decoration:underline}
+.bc-sep{color:var(--g300)}
+
+/* ══════════════════════════════
+   HOME PAGE
+══════════════════════════════ */
+#pageHome{}
+.hero{background:linear-gradient(135deg,var(--blue) 0%,var(--blue2) 100%);color:#fff;text-align:center;padding:3.5rem 1rem 3rem}
+.hero h1{font-size:2.4rem;font-weight:800;line-height:1.2;margin-bottom:.65rem}
+.hero h1 span{color:var(--gold)}
+.hero p{font-size:1rem;opacity:.82;max-width:500px;margin:0 auto 1.75rem}
+.hero-stats{display:flex;justify-content:center;gap:2.5rem;font-size:.85rem;opacity:.72}
+.hero-stats strong{display:block;font-size:1.5rem;font-weight:800;color:var(--gold)}
+.home-section{max-width:900px;margin:0 auto;padding:2rem 1.5rem}
+.home-section h2{font-size:1.05rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.8px;margin-bottom:1.1rem}
+.nbhd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.1rem}
+.nbhd-card{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);overflow:hidden;cursor:pointer;transition:box-shadow .2s,transform .15s}
+.nbhd-card:hover{box-shadow:var(--sh2);transform:translateY(-3px)}
+.nbhd-card-bar{height:7px}
+.nbhd-card-body{padding:1.1rem 1.15rem 1.15rem}
+.nbhd-card-icon{font-size:2rem;margin-bottom:.4rem}
+.nbhd-card-name{font-size:1.1rem;font-weight:800;margin-bottom:.2rem}
+.nbhd-card-desc{font-size:.8rem;color:var(--g400);margin-bottom:.7rem}
+.nbhd-card-meta{display:flex;align-items:center;justify-content:space-between}
+.nbhd-rating{display:flex;align-items:center;gap:.4rem}
+.nbhd-avg{font-size:1.3rem;font-weight:800;color:var(--g800)}
+.nbhd-avg.no-data{font-size:.9rem;color:var(--g400);font-weight:400}
+.mini-stars{display:flex;gap:1px}
+.ms{font-size:.85rem;color:#dde1e8}
+.ms.on{color:var(--star)}
+.nbhd-locs{font-size:.78rem;color:var(--g400)}
+.nbhd-reviews{font-size:.75rem;background:var(--g100);color:var(--g600);padding:2px 8px;border-radius:10px}
+
+/* ══════════════════════════════
+   NEIGHBORHOOD PAGE
+══════════════════════════════ */
+#pageNeighborhood{display:none}
+.nbhd-hero{color:#fff;padding:2.2rem 1.5rem 2rem;text-align:center}
+.nbhd-hero h1{font-size:2rem;font-weight:800;margin-bottom:.3rem}
+.nbhd-hero p{font-size:.9rem;opacity:.8}
+.nbhd-hero-stats{display:flex;justify-content:center;gap:2rem;margin-top:1.1rem;font-size:.82rem;opacity:.75}
+.nbhd-hero-stats strong{display:block;font-size:1.3rem;font-weight:800;color:var(--gold)}
+.loc-section{max-width:860px;margin:0 auto;padding:1.75rem 1.5rem}
+.loc-section h2{font-size:.95rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.7px;margin-bottom:1rem}
+.loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.9rem}
+.loc-card{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:1.1rem;cursor:pointer;transition:box-shadow .2s,transform .15s;border-left:4px solid transparent}
+.loc-card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.loc-card-name{font-size:1rem;font-weight:700;margin-bottom:.4rem}
+.loc-rating{display:flex;align-items:center;gap:.4rem;margin-bottom:.35rem}
+.loc-avg{font-weight:800;font-size:1.05rem}
+.loc-avg.no-data{font-size:.8rem;font-weight:400;color:var(--g400)}
+.loc-stars{display:flex;gap:1px}
+.ls{font-size:.85rem;color:#dde1e8}
+.ls.on{color:var(--star)}
+.loc-rev-count{font-size:.75rem;color:var(--g400)}
+.loc-snippet{font-size:.78rem;color:var(--g600);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;margin-top:.3rem}
+.loc-no-reviews{font-size:.72rem;background:var(--g100);color:var(--g600);padding:2px 8px;border-radius:10px;display:inline-block;margin-top:.3rem}
+
+/* ══════════════════════════════
+   LOCATION / REVIEW PAGE
+══════════════════════════════ */
+#pageLocation{display:none}
+.loc-hero{color:#fff;padding:2rem 1.5rem;text-align:center}
+.loc-hero-type{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.75;margin-bottom:.3rem}
+.loc-hero-name{font-size:2rem;font-weight:800;margin-bottom:.5rem}
+.loc-hero-parent{font-size:.85rem;opacity:.7}
+.loc-hero-rating{display:flex;align-items:center;justify-content:center;gap:1.25rem;margin-top:1.2rem}
+.lhr-big{font-size:3.5rem;font-weight:800;color:var(--gold);line-height:1}
+.lhr-right{text-align:left}
+.lhr-stars{display:flex;gap:3px;margin-bottom:.2rem}
+.lhr-star{font-size:1.35rem;color:rgba(255,255,255,.25)}
+.lhr-star.on{color:var(--star)}
+.lhr-partial{position:relative;display:inline-block}
+.lhr-count{font-size:.82rem;opacity:.7}
+.lhr-norev{display:inline-block;background:rgba(255,255,255,.15);color:rgba(255,255,255,.85);font-size:.78rem;padding:3px 12px;border-radius:20px;margin-top:.5rem}
+
+.loc-content{max-width:760px;margin:0 auto;padding:1.75rem 1.5rem;display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start}
+.review-form-card{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1.25rem;position:sticky;top:76px}
+.review-form-card h3{font-size:.95rem;font-weight:700;color:var(--blue);margin-bottom:1rem;display:flex;align-items:center;gap:.4rem}
+.fr{margin-bottom:.9rem}
+.fr label{display:block;font-size:.8rem;font-weight:600;color:var(--g600);margin-bottom:.3rem}
+.fr select,.fr textarea{width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:.5rem .8rem;font-size:.88rem;font-family:inherit;color:var(--g800);outline:none;transition:border-color .15s;background:#fff}
+.fr select:focus,.fr textarea:focus{border-color:var(--blue)}
+.fr textarea{resize:vertical;min-height:90px}
+
+/* Interactive star rating input */
+.sri{display:flex;flex-direction:row-reverse;gap:4px;justify-content:flex-end;padding:.25rem 0}
+.sri input{display:none}
+.sri label{font-size:2.1rem;color:#dde1e8;cursor:pointer;transition:color .12s,transform .1s;line-height:1;margin:0;font-weight:normal}
+.sri label::before{content:'★'}
+.sri label:hover,.sri label:hover~label,.sri input:checked~label{color:var(--star);transform:scale(1.12)}
+
+.char-count{font-size:.72rem;color:var(--g400);text-align:right;margin-top:.2rem}
+.submit-btn{width:100%;background:var(--blue);color:#fff;padding:.7rem;border-radius:10px;font-size:.95rem;font-weight:700;border:none;cursor:pointer;transition:background .15s,transform .1s;margin-top:.25rem}
+.submit-btn:hover{background:#0047c8;transform:translateY(-1px)}
+.submit-btn:active{transform:translateY(0)}
+
+/* Rating breakdown bar */
+.rating-breakdown{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1.1rem 1.25rem;margin-bottom:1rem}
+.rating-breakdown h4{font-size:.85rem;font-weight:700;color:var(--g600);margin-bottom:.75rem}
+.rbd-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem;font-size:.78rem}
+.rbd-lbl{width:30px;text-align:right;color:var(--g600);flex-shrink:0}
+.rbd-bar-wrap{flex:1;height:7px;background:var(--g100);border-radius:4px}
+.rbd-bar{height:100%;border-radius:4px;background:var(--star);transition:width .4s}
+.rbd-count{width:22px;color:var(--g400);flex-shrink:0}
+
+/* Reviews list */
+.reviews-list-section{grid-column:1/2;grid-row:1/3}
+.rl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.rl-header h3{font-size:1rem;font-weight:700}
+.rl-sort{font-size:.8rem;color:var(--g400);cursor:pointer;display:flex;align-items:center;gap:.3rem}
+.reviews-list{display:flex;flex-direction:column;gap:.85rem}
+.rv-card{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:1rem 1.1rem}
+.rv-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem}
+.rv-rating{display:flex;align-items:center;gap:.35rem}
+.rv-stars{display:flex;gap:1px}
+.rvs{font-size:.9rem;color:#dde1e8}
+.rvs.on{color:var(--star)}
+.rv-score{font-weight:700;font-size:.9rem}
+.rv-meta{font-size:.72rem;color:var(--g400)}
+.rv-text{font-size:.875rem;color:var(--g600);line-height:1.55}
+.rv-year{display:inline-block;background:var(--g100);color:var(--g600);font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:10px;margin-top:.4rem}
+.no-reviews-state{text-align:center;padding:3rem 1rem;color:var(--g400)}
+.no-reviews-state .nr-icon{font-size:3rem;margin-bottom:.5rem}
+.no-reviews-state p{font-size:.875rem}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.75rem;right:1.75rem;background:#1b7a3a;color:#fff;padding:.85rem 1.3rem;border-radius:10px;font-weight:600;font-size:.9rem;box-shadow:0 4px 20px rgba(0,0,0,.2);z-index:999;transform:translateY(80px);opacity:0;transition:transform .3s,opacity .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* VALIDATION */
+.field-error{border-color:#d32f2f!important}
+.err-msg{font-size:.75rem;color:#d32f2f;margin-top:.2rem;display:none}
+.err-msg.show{display:block}
+.star-error{font-size:.75rem;color:#d32f2f;display:none}
+.star-error.show{display:block}
+
+/* RESPONSIVE */
+@media(max-width:680px){
+  .loc-content{grid-template-columns:1fr}
+  .review-form-card{position:static;order:-1}
+  .reviews-list-section{grid-column:1}
+  .hero h1{font-size:1.85rem}
+  .nbhd-grid,.loc-grid{grid-template-columns:1fr 1fr}
+  .lhr-big{font-size:2.8rem}
+}
+@media(max-width:420px){
+  .nbhd-grid,.loc-grid{grid-template-columns:1fr}
+}
+/* LOADING */
+.page-loader{display:flex;align-items:center;justify-content:center;padding:4rem;color:var(--g400);gap:.75rem;font-size:.95rem}
+.page-loader .spinner{width:20px;height:20px;border:2px solid var(--g200);border-top-color:var(--blue);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo" onclick="goHome()">
+    🏠 <span>W&L <span class="acc">Neighborhoods</span></span>
+    <span class="badge">SENIORS</span>
+  </div>
+  <div class="nav-right">
+    <span onclick="goHome()">Home</span>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════
+     HOME PAGE
+════════════════════════════════════ -->
+<div id="pageHome">
+  <div class="hero">
+    <h1>Rate Your <span>W&L Neighborhood</span></h1>
+    <p>Anonymous reviews from seniors — find out what it's really like before you move in.</p>
+    <div class="hero-stats">
+      <div><strong id="statTotal">0</strong>total reviews</div>
+      <div><strong id="statNeighborhoods">5</strong>neighborhoods</div>
+      <div><strong id="statLocations">29</strong>locations</div>
+    </div>
+  </div>
+  <div class="home-section">
+    <h2>Choose a Neighborhood</h2>
+    <div class="nbhd-grid" id="nbhdGrid"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     NEIGHBORHOOD PAGE
+════════════════════════════════════ -->
+<div id="pageNeighborhood" style="display:none">
+  <div class="breadcrumb" id="nbhdBreadcrumb"></div>
+  <div id="nbhdHero"></div>
+  <div class="loc-section">
+    <h2 id="locSectionLabel">Select a Location</h2>
+    <div class="loc-grid" id="locGrid"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     LOCATION PAGE
+════════════════════════════════════ -->
+<div id="pageLocation" style="display:none">
+  <div class="breadcrumb" id="locBreadcrumb"></div>
+  <div id="locHero"></div>
+  <div class="loc-content">
+
+    <!-- LEFT: reviews -->
+    <div class="reviews-list-section">
+      <div class="rl-header">
+        <h3 id="reviewsHeading">Reviews</h3>
+      </div>
+      <div id="reviewsList"></div>
+    </div>
+
+    <!-- RIGHT: rating breakdown + form -->
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="rating-breakdown" id="ratingBreakdown" style="display:none"></div>
+      <div class="review-form-card">
+        <h3>✏️ Leave a Review</h3>
+        <div class="fr">
+          <label>Your Rating <span style="color:#d32f2f">*</span></label>
+          <div class="sri" id="starInput">
+            <input type="radio" id="s5" name="rating" value="5"><label for="s5" title="5 stars"></label>
+            <input type="radio" id="s4" name="rating" value="4"><label for="s4" title="4 stars"></label>
+            <input type="radio" id="s3" name="rating" value="3"><label for="s3" title="3 stars"></label>
+            <input type="radio" id="s2" name="rating" value="2"><label for="s2" title="2 stars"></label>
+            <input type="radio" id="s1" name="rating" value="1"><label for="s1" title="1 star"></label>
+          </div>
+          <div class="star-error" id="starError">Please select a star rating.</div>
+        </div>
+        <div class="fr">
+          <label>Your Review <span style="color:#d32f2f">*</span></label>
+          <textarea id="reviewText" placeholder="What's it really like living here? Be honest — future seniors are counting on you…" maxlength="600" oninput="updateChar()"></textarea>
+          <div class="char-count"><span id="charCount">0</span>/600</div>
+          <div class="err-msg" id="textError">Please write a review (at least 20 characters).</div>
+        </div>
+        <div class="fr">
+          <label>W&L Year</label>
+          <select id="classYear">
+            <option value="">— Select year (optional) —</option>
+            <option>Class of 2026</option>
+            <option>Class of 2025</option>
+            <option>Class of 2024</option>
+            <option>Class of 2023</option>
+            <option>Graduate Student</option>
+          </select>
+        </div>
+        <div style="font-size:.75rem;color:var(--g400);margin-bottom:.75rem">
+          🔒 All reviews are completely anonymous.
+        </div>
+        <button class="submit-btn" onclick="submitReview()">Submit Anonymous Review →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Review posted! Thanks for helping out.</div>
+
+<script>
+// ══════════════════════════════════════════════
+// SUPABASE
+// ══════════════════════════════════════════════
+const SUPABASE_URL = 'https://wkqsjsjeorvylwomwscc.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrcXNqc2plb3J2eWx3b213c2NjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODAzMzgsImV4cCI6MjA4ODA1NjMzOH0.so4bMWO0rCyoSmAfDwxDxtDXwW6Lw-rkSNV58NcdxYw';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+const NEIGHBORHOODS = [
+  {
+    id: 'poles',
+    name: 'Poles',
+    icon: '🏠',
+    color: '#003594',
+    desc: 'The iconic Pole houses — classic W&L senior living',
+    locations: ['Pole 1','Pole 2','Pole 3','Pole 4','Pole 5','Pole 6'],
+  },
+  {
+    id: 'kappa',
+    name: 'Kappa Hill',
+    icon: '⛰️',
+    color: '#2e7d32',
+    desc: 'Kappa Hill area housing with multiple distinct spots',
+    locations: ['Backside','Doublewide','Midway','Barns','Lodell','Ark','Bungalow'],
+  },
+  {
+    id: 'windfall',
+    name: 'Windfall Hill',
+    icon: '🌿',
+    color: '#6a1b9a',
+    desc: 'Windfall Hill — scenic, spread out, and full of character',
+    locations: ['Upper','Pumptown','Windfall','Downfall','Downwind','Kwan','Lower','Graceland','Nostril'],
+  },
+  {
+    id: 'intown',
+    name: 'In-Town',
+    icon: '🏙️',
+    color: '#b55a00',
+    desc: 'Living right in downtown Lexington',
+    locations: ['Dust','Butter','Laundryland'],
+  },
+  {
+    id: 'other',
+    name: 'Other',
+    icon: '🗺️',
+    color: '#b71c1c',
+    desc: 'Other notable W&L senior housing spots',
+    locations: ['White Castle','Dixie','Chocolate City','Hogback','Hooterville','County Seat'],
+  },
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let reviewCache = {}; // { "poles/Pole 1": [{rating,text,year,date},...] }
+let currentNbhd = null;
+let currentLoc  = null;
+
+function locationKey(nbhdId, locName){ return `${nbhdId}/${locName}`; }
+function getReviews(nbhdId, locName){ return reviewCache[locationKey(nbhdId,locName)] || []; }
+
+async function loadAllReviews(){
+  const { data, error } = await db
+    .from('reviews')
+    .select('*')
+    .order('created_at', { ascending: true });
+  if(error){ console.error('Error loading reviews:', error); return; }
+  reviewCache = {};
+  (data||[]).forEach(r=>{
+    const key = locationKey(r.neighborhood, r.location);
+    if(!reviewCache[key]) reviewCache[key] = [];
+    reviewCache[key].push({
+      rating: r.rating,
+      text:   r.review_text,
+      year:   r.year,
+      date:   new Date(r.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    });
+  });
+}
+
+// ══════════════════════════════════════════════
+// ROUTING
+// ══════════════════════════════════════════════
+function showPage(id){
+  ['pageHome','pageNeighborhood','pageLocation'].forEach(p=>{
+    document.getElementById(p).style.display = p===id ? 'block':'none';
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function goHome(){
+  currentNbhd=null; currentLoc=null;
+  renderHome();
+  showPage('pageHome');
+  history.pushState({},'','#');
+}
+
+function goNeighborhood(nbhdId){
+  currentNbhd = NEIGHBORHOODS.find(n=>n.id===nbhdId);
+  currentLoc  = null;
+  renderNeighborhood();
+  showPage('pageNeighborhood');
+  history.pushState({},``,`#${nbhdId}`);
+}
+
+function goLocation(nbhdId, locName){
+  currentNbhd = NEIGHBORHOODS.find(n=>n.id===nbhdId);
+  currentLoc  = locName;
+  renderLocation();
+  showPage('pageLocation');
+  history.pushState({},``,`#${nbhdId}/${locName.replace(/\s+/g,'-').toLowerCase()}`);
+}
+
+window.onpopstate = ()=>{ goHome(); };
+
+// ══════════════════════════════════════════════
+// STATS HELPERS
+// ══════════════════════════════════════════════
+function avgRating(revArr){
+  if(!revArr.length) return null;
+  return revArr.reduce((s,r)=>s+r.rating,0)/revArr.length;
+}
+
+function nbhdAvg(nbhd){
+  const all = nbhd.locations.flatMap(l=>getReviews(nbhd.id,l));
+  return avgRating(all);
+}
+function nbhdTotalReviews(nbhd){
+  return nbhd.locations.reduce((s,l)=>s+getReviews(nbhd.id,l).length,0);
+}
+function totalReviews(){
+  return NEIGHBORHOODS.reduce((s,n)=>s+nbhdTotalReviews(n),0);
+}
+
+// ══════════════════════════════════════════════
+// STAR RENDERING
+// ══════════════════════════════════════════════
+function starsHTML(avg, cls, total=5){
+  if(avg===null) return Array(total).fill(`<span class="${cls}">★</span>`).join('');
+  let html='';
+  for(let i=1;i<=total;i++){
+    const filled = i <= avg;
+    const half   = !filled && (i-1)<avg && avg<i;
+    // We use CSS clip for partial: show full star but tint gold only partially
+    if(filled){
+      html+=`<span class="${cls} on">★</span>`;
+    } else if(half){
+      // half star via gradient trick with two spans
+      const pct = Math.round((avg-(i-1))*100);
+      html+=`<span style="position:relative;display:inline-block;font-size:inherit">
+        <span class="${cls}" style="position:absolute;overflow:hidden;width:${pct}%;color:var(--star)">★</span>
+        <span class="${cls}">★</span>
+      </span>`;
+    } else {
+      html+=`<span class="${cls}">★</span>`;
+    }
+  }
+  return html;
+}
+
+function fmtRating(avg){ return avg===null ? '—' : avg.toFixed(1); }
+
+// ══════════════════════════════════════════════
+// HOME PAGE
+// ══════════════════════════════════════════════
+function renderHome(){
+  document.getElementById('statTotal').textContent = totalReviews();
+
+  const grid = document.getElementById('nbhdGrid');
+  grid.innerHTML = NEIGHBORHOODS.map(n=>{
+    const avg = nbhdAvg(n);
+    const tot = nbhdTotalReviews(n);
+    return `<div class="nbhd-card" onclick="goNeighborhood('${n.id}')">
+      <div class="nbhd-card-bar" style="background:${n.color}"></div>
+      <div class="nbhd-card-body">
+        <div class="nbhd-card-icon">${n.icon}</div>
+        <div class="nbhd-card-name">${n.name}</div>
+        <div class="nbhd-card-desc">${n.desc}</div>
+        <div class="nbhd-card-meta">
+          <div class="nbhd-rating">
+            ${avg !== null
+              ? `<span class="nbhd-avg">${fmtRating(avg)}</span>
+                 <div class="mini-stars">${starsHTML(avg,'ms')}</div>`
+              : `<span class="nbhd-avg no-data">No reviews yet</span>`}
+          </div>
+          <span class="nbhd-reviews">${tot} review${tot!==1?'s':''}</span>
+        </div>
+        <div class="nbhd-locs" style="margin-top:.4rem;font-size:.75rem;color:var(--g400)">${n.locations.length} locations</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// NEIGHBORHOOD PAGE
+// ══════════════════════════════════════════════
+function renderNeighborhood(){
+  const n   = currentNbhd;
+  const avg = nbhdAvg(n);
+  const tot = nbhdTotalReviews(n);
+
+  // Breadcrumb
+  document.getElementById('nbhdBreadcrumb').innerHTML =
+    `<span class="bc-link" onclick="goHome()">Home</span>
+     <span class="bc-sep">›</span>
+     <span>${n.name}</span>`;
+
+  // Hero
+  document.getElementById('nbhdHero').innerHTML = `
+    <div class="nbhd-hero" style="background:linear-gradient(135deg,${n.color},${darken(n.color,.25)})">
+      <div style="font-size:2.5rem;margin-bottom:.3rem">${n.icon}</div>
+      <h1>${n.name}</h1>
+      <p>${n.desc}</p>
+      <div class="nbhd-hero-stats">
+        <div><strong>${fmtRating(avg)}</strong>avg rating</div>
+        <div><strong>${tot}</strong>total reviews</div>
+        <div><strong>${n.locations.length}</strong>locations</div>
+      </div>
+    </div>`;
+
+  // Location label
+  document.getElementById('locSectionLabel').textContent = `${n.name} Locations`;
+
+  // Location grid
+  const grid = document.getElementById('locGrid');
+  grid.innerHTML = n.locations.map(loc=>{
+    const revArr = getReviews(n.id, loc);
+    const avg    = avgRating(revArr);
+    const latest = revArr.length ? revArr[revArr.length-1] : null;
+    return `<div class="loc-card" style="border-left-color:${n.color}" onclick="goLocation('${n.id}','${loc.replace(/'/g,"\\'")}')">
+      <div class="loc-card-name">${loc}</div>
+      <div class="loc-rating">
+        <span class="loc-avg ${avg===null?'no-data':''}">${fmtRating(avg)}</span>
+        <div class="loc-stars">${starsHTML(avg,'ls')}</div>
+        <span class="loc-rev-count">${revArr.length} review${revArr.length!==1?'s':''}</span>
+      </div>
+      ${latest ? `<div class="loc-snippet">"${latest.text}"</div>` : ''}
+      ${!revArr.length ? '<span class="loc-no-reviews">Be the first to review</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// LOCATION PAGE
+// ══════════════════════════════════════════════
+function renderLocation(){
+  const n      = currentNbhd;
+  const loc    = currentLoc;
+  const revArr = getReviews(n.id, loc);
+  const avg    = avgRating(revArr);
+
+  // Breadcrumb
+  document.getElementById('locBreadcrumb').innerHTML =
+    `<span class="bc-link" onclick="goHome()">Home</span>
+     <span class="bc-sep">›</span>
+     <span class="bc-link" onclick="goNeighborhood('${n.id}')">${n.name}</span>
+     <span class="bc-sep">›</span>
+     <span>${loc}</span>`;
+
+  // Hero
+  document.getElementById('locHero').innerHTML = `
+    <div class="loc-hero" style="background:linear-gradient(135deg,${n.color},${darken(n.color,.25)})">
+      <div class="loc-hero-type">${n.name}</div>
+      <div class="loc-hero-name">${loc}</div>
+      <div class="loc-hero-rating">
+        <div class="lhr-big">${fmtRating(avg)}</div>
+        <div class="lhr-right">
+          <div class="lhr-stars">${starsHTML(avg,'lhr-star')}</div>
+          <div class="lhr-count">${revArr.length} review${revArr.length!==1?'s':''}</div>
+          ${!revArr.length?'<span class="lhr-norev">No reviews yet — be first!</span>':''}
+        </div>
+      </div>
+    </div>`;
+
+  // Rating breakdown
+  const breakdown = document.getElementById('ratingBreakdown');
+  if(revArr.length){
+    const counts = [5,4,3,2,1].map(s=>({s,c:revArr.filter(r=>r.rating===s).length}));
+    breakdown.style.display='block';
+    breakdown.innerHTML=`<h4>Rating Breakdown</h4>`+
+      counts.map(({s,c})=>{
+        const pct = revArr.length ? Math.round(c/revArr.length*100) : 0;
+        return `<div class="rbd-row">
+          <span class="rbd-lbl">${s}★</span>
+          <div class="rbd-bar-wrap"><div class="rbd-bar" style="width:${pct}%;background:${ratingColor(s)}"></div></div>
+          <span class="rbd-count">${c}</span>
+        </div>`;
+      }).join('');
+  } else {
+    breakdown.style.display='none';
+  }
+
+  // Reset form
+  document.querySelectorAll('input[name="rating"]').forEach(r=>r.checked=false);
+  document.getElementById('reviewText').value='';
+  document.getElementById('classYear').value='';
+  document.getElementById('charCount').textContent='0';
+  hideErrors();
+
+  // Reviews heading
+  document.getElementById('reviewsHeading').textContent =
+    revArr.length ? `${revArr.length} Review${revArr.length!==1?'s':''}` : 'Reviews';
+
+  // Reviews list
+  renderReviewsList(revArr);
+}
+
+function renderReviewsList(revArr){
+  const el = document.getElementById('reviewsList');
+  if(!revArr.length){
+    el.innerHTML=`<div class="no-reviews-state">
+      <div class="nr-icon">💬</div>
+      <p>No reviews yet for this location.<br>Be the first W&L senior to share!</p>
+    </div>`;
+    return;
+  }
+  // Sort newest first
+  const sorted = [...revArr].reverse();
+  el.innerHTML = sorted.map(r=>`
+    <div class="rv-card">
+      <div class="rv-card-top">
+        <div class="rv-rating">
+          <div class="rv-stars">${starsHTML(r.rating,'rvs')}</div>
+          <span class="rv-score">${r.rating}.0</span>
+        </div>
+        <span class="rv-meta">${r.date}</span>
+      </div>
+      <div class="rv-text">"${r.text}"</div>
+      ${r.year?`<span class="rv-year">${r.year}</span>`:''}
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════
+// SUBMIT REVIEW
+// ══════════════════════════════════════════════
+async function submitReview(){
+  const selStar = document.querySelector('input[name="rating"]:checked');
+  const text    = document.getElementById('reviewText').value.trim();
+  const year    = document.getElementById('classYear').value;
+  let valid     = true;
+
+  hideErrors();
+
+  if(!selStar){
+    document.getElementById('starError').classList.add('show');
+    valid=false;
+  }
+  if(text.length < 20){
+    document.getElementById('reviewText').classList.add('field-error');
+    document.getElementById('textError').classList.add('show');
+    valid=false;
+  }
+  if(!valid) return;
+
+  const btn = document.querySelector('.submit-btn');
+  btn.textContent = 'Submitting…';
+  btn.disabled = true;
+
+  try{
+    const { error } = await db.from('reviews').insert({
+      neighborhood: currentNbhd.id,
+      location:     currentLoc,
+      rating:       parseInt(selStar.value),
+      review_text:  text,
+      year:         year||null,
+    });
+    if(error) throw error;
+
+    await loadAllReviews();
+    renderLocation();
+    renderHome();
+    showToast();
+    window.scrollTo({top:0,behavior:'smooth'});
+  } catch(err){
+    console.error(err);
+    alert('Error submitting review — please try again.');
+  } finally {
+    btn.textContent = 'Submit Anonymous Review →';
+    btn.disabled = false;
+  }
+}
+
+function hideErrors(){
+  document.getElementById('starError').classList.remove('show');
+  document.getElementById('reviewText').classList.remove('field-error');
+  document.getElementById('textError').classList.remove('show');
+}
+
+function updateChar(){
+  const len = document.getElementById('reviewText').value.length;
+  document.getElementById('charCount').textContent = len;
+  if(len>=20){
+    document.getElementById('reviewText').classList.remove('field-error');
+    document.getElementById('textError').classList.remove('show');
+  }
+}
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+function ratingColor(s){
+  return s>=4?'#43a047':s===3?'#fb8c00':'#e53935';
+}
+
+function darken(hex, amount){
+  let c=hex.replace('#','');
+  if(c.length===3) c=c.split('').map(x=>x+x).join('');
+  const num=parseInt(c,16);
+  const r=Math.max(0,Math.min(255,((num>>16)&0xff)-Math.round(255*amount)));
+  const g=Math.max(0,Math.min(255,((num>>8)&0xff)-Math.round(255*amount)));
+  const b=Math.max(0,Math.min(255,(num&0xff)-Math.round(255*amount)));
+  return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+function showToast(){
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ══════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════
+async function boot(){
+  showPage('pageHome');
+  document.getElementById('nbhdGrid').innerHTML =
+    '<div class="page-loader"><div class="spinner"></div> Loading reviews…</div>';
+  await loadAllReviews();
+  renderHome();
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Rate My Apartments — Lexington, VA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#003594;--blue2:#002070;--gold:#C8A84B;
+  --white:#fff;--off:#f5f7fa;
+  --g100:#f1f3f6;--g200:#e2e6ed;--g300:#cdd2db;--g400:#9aa3b0;--g600:#5a6272;--g800:#2c3242;
+  --star:#f5a623;--rad:14px;
+  --green:#2e7d32;--green-lt:#e8f5e9;
+  --yellow:#f57f17;--yellow-lt:#fff8e1;
+  --red:#c62828;--red-lt:#ffebee;
+  --sh:0 2px 14px rgba(0,0,0,.08);--sh2:0 8px 30px rgba(0,0,0,.14);
+}
+html,body{height:100%}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--off);color:var(--g800);line-height:1.6}
+button{cursor:pointer;font-family:inherit;border:none}
+a{text-decoration:none;color:inherit}
+
+/* NAV */
+nav{background:var(--blue);color:#fff;padding:0 1.75rem;height:60px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,.25);position:sticky;top:0;z-index:200}
+.logo{display:flex;align-items:center;gap:.55rem;font-size:1.2rem;font-weight:800;cursor:pointer}
+.logo .acc{color:var(--gold)}
+.logo .pill{background:var(--gold);color:var(--blue);font-size:.58rem;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.3px}
+.nav-links{display:flex;align-items:center;gap:1.2rem;font-size:.85rem}
+.nav-links span{cursor:pointer;opacity:.75;transition:opacity .15s}
+.nav-links span:hover{opacity:1}
+.nav-btn{background:rgba(255,255,255,.15);color:#fff;padding:.35rem .9rem;border-radius:20px;font-size:.82rem;font-weight:600;border:1px solid rgba(255,255,255,.3);cursor:pointer;transition:background .15s}
+.nav-btn:hover{background:rgba(255,255,255,.25)}
+.nav-btn-gold{background:var(--gold);color:var(--blue);padding:.35rem .9rem;border-radius:20px;font-size:.82rem;font-weight:800;border:none;cursor:pointer;transition:filter .15s}
+.nav-btn-gold:hover{filter:brightness(1.08)}
+.landlord-logged-in{display:flex;align-items:center;gap:.5rem;font-size:.82rem;cursor:pointer}
+.landlord-avatar{width:28px;height:28px;background:var(--gold);color:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem}
+
+/* SEARCH */
+.search-wrap{max-width:960px;margin:0 auto;padding:1.5rem 1.5rem 0;position:relative}
+.search-row{display:flex;gap:.75rem;align-items:stretch;flex-wrap:wrap}
+.search-input-wrap{flex:1 1 280px;position:relative}
+.search-input{width:100%;padding:.65rem 1rem .65rem 2.6rem;border-radius:10px;border:1.5px solid var(--g200);font-size:.92rem;font-family:inherit;outline:none;background:#fff;color:var(--g800);box-shadow:var(--sh);transition:border-color .15s}
+.search-input:focus{border-color:var(--blue)}
+.search-icon{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);font-size:1rem;pointer-events:none}
+.search-dropdown{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border-radius:10px;box-shadow:var(--sh2);border:1px solid var(--g200);z-index:300;overflow:hidden;display:none}
+.search-dropdown.show{display:block}
+.search-result{padding:.6rem 1rem;cursor:pointer;display:flex;align-items:center;gap:.6rem;font-size:.875rem;transition:background .1s}
+.search-result:hover{background:var(--g100)}
+.search-result-icon{font-size:1rem;width:22px;text-align:center;flex-shrink:0}
+.search-result-main{font-weight:600;color:var(--g800)}
+.search-result-sub{font-size:.72rem;color:var(--g400)}
+.search-no-results{padding:.75rem 1rem;font-size:.875rem;color:var(--g400);text-align:center}
+
+/* FILTER DROPDOWNS */
+.filter-row{display:flex;gap:.6rem;flex-wrap:wrap;padding:.75rem 0 0}
+.filter-select{padding:.5rem .75rem;border-radius:8px;border:1.5px solid var(--g200);font-size:.82rem;font-family:inherit;color:var(--g800);background:#fff;cursor:pointer;outline:none;box-shadow:var(--sh);transition:border-color .15s;appearance:none;padding-right:1.75rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239aa3b0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .6rem center}
+.filter-select:focus{border-color:var(--blue)}
+.filter-select:disabled{opacity:.55;cursor:not-allowed}
+.filter-label{font-size:.72rem;color:var(--g400);align-self:center}
+
+/* LANDLORD MODAL */
+.ll-modal{max-width:420px}
+.ll-tabs{display:flex;border-bottom:2px solid var(--g200);margin-bottom:1.1rem}
+.ll-tab{flex:1;padding:.55rem;text-align:center;font-size:.875rem;font-weight:600;cursor:pointer;color:var(--g400);border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s}
+.ll-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.ll-field{margin-bottom:.85rem}
+.ll-field label{display:block;font-size:.8rem;font-weight:600;color:var(--g600);margin-bottom:.3rem}
+.ll-field input{width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:.5rem .8rem;font-size:.88rem;font-family:inherit;color:var(--g800);outline:none;transition:border-color .15s}
+.ll-field input:focus{border-color:var(--blue)}
+.ll-login-btn{width:100%;background:var(--blue);color:#fff;padding:.7rem;border-radius:10px;font-size:.95rem;font-weight:700;border:none;cursor:pointer;margin-top:.25rem;transition:background .15s}
+.ll-login-btn:hover{background:#0047c8}
+.ll-note{font-size:.72rem;color:var(--g400);text-align:center;margin-top:.6rem}
+
+/* LANDLORD DASHBOARD */
+#pageLandlord{display:none}
+.ll-dash-hero{background:linear-gradient(135deg,#1a3a6b,#002070);color:#fff;padding:2rem 1.5rem}
+.ll-dash-hero h1{font-size:1.6rem;font-weight:800;margin-bottom:.2rem}
+.ll-dash-hero p{opacity:.75;font-size:.875rem}
+.ll-dash-stats{display:flex;gap:1.5rem;margin-top:1.1rem;flex-wrap:wrap}
+.ll-stat{background:rgba(255,255,255,.12);border-radius:10px;padding:.65rem 1.1rem;text-align:center;min-width:90px}
+.ll-stat-num{font-size:1.4rem;font-weight:800;color:var(--gold)}
+.ll-stat-lbl{font-size:.7rem;opacity:.75;margin-top:2px}
+.ll-dash-content{max-width:860px;margin:0 auto;padding:1.5rem}
+.ll-section-title{font-size:.9rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.7px;margin-bottom:.85rem;margin-top:1.5rem}
+.ll-section-title:first-child{margin-top:0}
+.ll-prop-card{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1rem 1.15rem;margin-bottom:.85rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.ll-prop-info{flex:1}
+.ll-prop-name{font-weight:700;font-size:.975rem;margin-bottom:.2rem}
+.ll-prop-meta{font-size:.78rem;color:var(--g400)}
+.ll-prop-rating{display:flex;align-items:center;gap:.4rem}
+.ll-prop-avg{font-size:1.1rem;font-weight:800}
+.ll-prop-actions{display:flex;gap:.5rem}
+.ll-prop-btn{font-size:.78rem;padding:.35rem .85rem;border-radius:20px;font-weight:600;cursor:pointer;border:1.5px solid var(--blue);color:var(--blue);background:#fff;transition:all .15s}
+.ll-prop-btn:hover{background:var(--blue);color:#fff}
+.ll-review-card{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:.9rem 1rem;margin-bottom:.75rem}
+.ll-review-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem;flex-wrap:wrap;gap:.3rem}
+.ll-review-prop{font-size:.72rem;font-weight:700;color:var(--blue);background:#e3f0ff;padding:2px 8px;border-radius:10px}
+.ll-review-text{font-size:.85rem;color:var(--g600);line-height:1.5;margin-bottom:.5rem}
+.ll-respond-area{background:var(--g100);border-radius:8px;padding:.65rem;margin-top:.5rem}
+.ll-respond-area textarea{width:100%;border:1.5px solid var(--g200);border-radius:6px;padding:.4rem .65rem;font-size:.82rem;font-family:inherit;outline:none;resize:vertical;min-height:60px;background:#fff}
+.ll-respond-area textarea:focus{border-color:var(--blue)}
+.ll-respond-btns{display:flex;gap:.5rem;margin-top:.4rem;justify-content:flex-end}
+.ll-respond-submit{font-size:.78rem;padding:.35rem .85rem;border-radius:20px;font-weight:700;cursor:pointer;border:none;background:var(--blue);color:#fff}
+.ll-respond-cancel{font-size:.78rem;padding:.35rem .85rem;border-radius:20px;font-weight:600;cursor:pointer;border:1.5px solid var(--g200);color:var(--g600);background:#fff}
+.ll-response-posted{font-size:.8rem;color:var(--green);background:var(--green-lt);border-radius:8px;padding:.5rem .75rem;margin-top:.4rem;display:none}
+.ll-response-posted.show{display:block}
+
+/* BREADCRUMB */
+.breadcrumb{max-width:960px;margin:0 auto;padding:1rem 1.5rem .25rem;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--g400)}
+.bc-link{cursor:pointer;color:var(--blue);font-weight:600}
+.bc-link:hover{text-decoration:underline}
+.bc-sep{color:var(--g300)}
+
+/* ══════════════════════════════
+   HOME PAGE
+══════════════════════════════ */
+.hero{background:linear-gradient(135deg,var(--blue) 0%,var(--blue2) 100%);color:#fff;padding:3.5rem 1.5rem 3rem;text-align:center}
+.hero-eyebrow{font-size:.75rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;opacity:.65;margin-bottom:.6rem}
+.hero h1{font-size:2.4rem;font-weight:800;line-height:1.2;margin-bottom:.65rem}
+.hero h1 em{color:var(--gold);font-style:normal}
+.hero p{font-size:1rem;opacity:.82;max-width:520px;margin:0 auto 1.75rem}
+.hero-ctas{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+.btn-primary{background:var(--gold);color:var(--blue);padding:.65rem 1.5rem;border-radius:30px;font-weight:800;font-size:.95rem;cursor:pointer;border:none;transition:filter .15s,transform .1s}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-secondary{background:rgba(255,255,255,.15);color:#fff;padding:.65rem 1.5rem;border-radius:30px;font-weight:600;font-size:.95rem;cursor:pointer;border:1px solid rgba(255,255,255,.3);transition:background .15s}
+.btn-secondary:hover{background:rgba(255,255,255,.25)}
+.hero-stats{display:flex;justify-content:center;gap:2.5rem;font-size:.85rem;opacity:.72}
+.hero-stats strong{display:block;font-size:1.5rem;font-weight:800;color:var(--gold)}
+
+/* HEAT MAP LEGEND */
+.heatmap-legend{max-width:960px;margin:0 auto;padding:1.5rem 1.5rem .5rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.heatmap-legend h2{font-size:1rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.8px;flex:1 1 100%;margin-bottom:.25rem}
+.legend-item{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--g600)}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+
+/* NEIGHBORHOOD CARDS */
+.home-section{max-width:960px;margin:0 auto;padding:.5rem 1.5rem 2rem}
+.nbhd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.1rem}
+.nbhd-card{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);overflow:hidden;cursor:pointer;transition:box-shadow .2s,transform .15s;border-top:5px solid transparent}
+.nbhd-card:hover{box-shadow:var(--sh2);transform:translateY(-3px)}
+.nbhd-card.heat-green{border-top-color:var(--green)}
+.nbhd-card.heat-yellow{border-top-color:var(--yellow)}
+.nbhd-card.heat-red{border-top-color:var(--red)}
+.nbhd-card.heat-none{border-top-color:var(--blue);opacity:.88}
+.nbhd-card-body{padding:1.15rem}
+.nbhd-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.6rem}
+.nbhd-card-name{font-size:1.1rem;font-weight:800}
+.heat-badge{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.3px}
+.heat-badge.green{background:var(--green-lt);color:var(--green)}
+.heat-badge.yellow{background:var(--yellow-lt);color:var(--yellow)}
+.heat-badge.red{background:var(--red-lt);color:var(--red)}
+.heat-badge.none{background:#e8edf8;color:var(--blue)}
+.nbhd-card-desc{font-size:.8rem;color:var(--g400);margin-bottom:.85rem;line-height:1.45}
+.nbhd-card-ai{font-size:.78rem;color:var(--g600);background:var(--g100);border-radius:8px;padding:.5rem .65rem;margin-bottom:.8rem;line-height:1.4;font-style:italic;border-left:3px solid var(--g300)}
+.nbhd-card-meta{display:flex;align-items:center;justify-content:space-between}
+.nbhd-rating{display:flex;align-items:center;gap:.4rem}
+.nbhd-avg{font-size:1.3rem;font-weight:800}
+.nbhd-avg.no-data{font-size:.85rem;color:var(--g400);font-weight:400}
+.mini-stars{display:flex;gap:1px}
+.ms{font-size:.82rem;color:#dde1e8}
+.ms.on{color:var(--star)}
+.nbhd-reviews{font-size:.75rem;background:var(--g100);color:var(--g600);padding:2px 8px;border-radius:10px}
+
+/* ══════════════════════════════
+   NEIGHBORHOOD PAGE
+══════════════════════════════ */
+#pageNeighborhood{display:none}
+.nbhd-hero{color:#fff;padding:2.2rem 1.5rem 2rem;text-align:center}
+.nbhd-hero h1{font-size:2rem;font-weight:800;margin-bottom:.3rem}
+.nbhd-hero p{font-size:.9rem;opacity:.8}
+.nbhd-hero-stats{display:flex;justify-content:center;gap:2rem;margin-top:1.1rem;font-size:.82rem;opacity:.75}
+.nbhd-hero-stats strong{display:block;font-size:1.3rem;font-weight:800;color:var(--gold)}
+
+/* AI SUMMARY BOX */
+.ai-summary-section{max-width:960px;margin:1.5rem auto 0;padding:0 1.5rem}
+.ai-summary-box{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1.25rem 1.4rem;border-left:4px solid var(--blue)}
+.ai-summary-label{display:flex;align-items:center;gap:.45rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--blue);margin-bottom:.55rem}
+.ai-dot{width:8px;height:8px;background:var(--blue);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.ai-summary-text{font-size:.9rem;color:var(--g800);line-height:1.6}
+
+/* CATEGORY SCORES */
+.cat-scores{display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap}
+.cat-score{background:var(--g100);border-radius:8px;padding:.4rem .75rem;font-size:.78rem;text-align:center;flex:1;min-width:80px}
+.cat-score-num{font-size:1.05rem;font-weight:800;color:var(--g800);display:block}
+.cat-score-lbl{font-size:.68rem;color:var(--g400);display:block;margin-top:1px}
+
+/* LOCATION GRID */
+.loc-section{max-width:960px;margin:0 auto;padding:1.75rem 1.5rem}
+.loc-section h2{font-size:.95rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.7px;margin-bottom:1rem}
+.loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.9rem}
+.loc-card{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:1.1rem;cursor:pointer;transition:box-shadow .2s,transform .15s;border-left:4px solid transparent}
+.loc-card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.loc-card-name{font-size:1rem;font-weight:700;margin-bottom:.35rem}
+.loc-rating{display:flex;align-items:center;gap:.4rem;margin-bottom:.35rem}
+.loc-avg{font-weight:800;font-size:1.05rem}
+.loc-avg.no-data{font-size:.8rem;font-weight:400;color:var(--g400)}
+.loc-stars{display:flex;gap:1px}
+.ls{font-size:.82rem;color:#dde1e8}
+.ls.on{color:var(--star)}
+.loc-rev-count{font-size:.75rem;color:var(--g400)}
+.loc-tags{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.45rem}
+.loc-tag{font-size:.68rem;background:var(--g100);color:var(--g600);padding:2px 7px;border-radius:10px}
+.loc-no-reviews{font-size:.72rem;background:var(--g100);color:var(--g600);padding:2px 8px;border-radius:10px;display:inline-block;margin-top:.3rem}
+
+/* ══════════════════════════════
+   LOCATION / REVIEW PAGE
+══════════════════════════════ */
+#pageLocation{display:none}
+.loc-hero{color:#fff;padding:2rem 1.5rem;text-align:center}
+.loc-hero-type{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.75;margin-bottom:.3rem}
+.loc-hero-name{font-size:2rem;font-weight:800;margin-bottom:.5rem}
+.loc-hero-rating{display:flex;align-items:center;justify-content:center;gap:1.25rem;margin-top:1.2rem}
+.lhr-big{font-size:3.5rem;font-weight:800;color:var(--gold);line-height:1}
+.lhr-right{text-align:left}
+.lhr-stars{display:flex;gap:3px;margin-bottom:.2rem}
+.lhr-star{font-size:1.35rem;color:rgba(255,255,255,.25)}
+.lhr-star.on{color:var(--star)}
+.lhr-count{font-size:.82rem;opacity:.7}
+.lhr-norev{display:inline-block;background:rgba(255,255,255,.15);color:rgba(255,255,255,.85);font-size:.78rem;padding:3px 12px;border-radius:20px;margin-top:.5rem}
+
+/* SUB-CATEGORY SCORES */
+.sub-scores{display:flex;justify-content:center;gap:1.5rem;margin-top:1.2rem;flex-wrap:wrap}
+.sub-score{text-align:center;font-size:.8rem;opacity:.85}
+.sub-score-num{display:block;font-size:1.2rem;font-weight:800;color:var(--gold)}
+.sub-score-lbl{font-size:.7rem;opacity:.75}
+
+.loc-content{max-width:820px;margin:0 auto;padding:1.75rem 1.5rem;display:grid;grid-template-columns:1fr 360px;gap:1.5rem;align-items:start}
+
+/* REVIEW FORM */
+.review-form-card{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1.35rem;position:sticky;top:76px}
+.review-form-card h3{font-size:1rem;font-weight:700;color:var(--blue);margin-bottom:.25rem;display:flex;align-items:center;gap:.4rem}
+.form-subtitle{font-size:.76rem;color:var(--g400);margin-bottom:1.1rem}
+.fr{margin-bottom:.9rem}
+.fr label{display:block;font-size:.8rem;font-weight:600;color:var(--g600);margin-bottom:.3rem}
+.fr select,.fr textarea,.fr input[type="text"],.fr input[type="email"]{width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:.5rem .8rem;font-size:.88rem;font-family:inherit;color:var(--g800);outline:none;transition:border-color .15s;background:#fff}
+.fr select:focus,.fr textarea:focus,.fr input:focus{border-color:var(--blue)}
+.fr textarea{resize:vertical;min-height:75px}
+.fr .hint{font-size:.72rem;color:var(--g400);margin-top:.25rem;line-height:1.3}
+
+/* Star rating input */
+.sri{display:flex;flex-direction:row-reverse;gap:4px;justify-content:flex-end;padding:.25rem 0}
+.sri input{display:none}
+.sri label{font-size:2.1rem;color:#dde1e8;cursor:pointer;transition:color .12s,transform .1s;line-height:1;margin:0;font-weight:normal}
+.sri label::before{content:'★'}
+.sri label:hover,.sri label:hover~label,.sri input:checked~label{color:var(--star);transform:scale(1.12)}
+
+/* Sub-star rating (compact) */
+.sub-sri{display:flex;flex-direction:row-reverse;gap:2px;justify-content:flex-end;padding:.1rem 0}
+.sub-sri input{display:none}
+.sub-sri label{font-size:1.35rem;color:#dde1e8;cursor:pointer;transition:color .12s;line-height:1;margin:0;font-weight:normal}
+.sub-sri label::before{content:'★'}
+.sub-sri label:hover,.sub-sri label:hover~label,.sub-sri input:checked~label{color:var(--star)}
+
+/* TAGS SELECTOR */
+.tags-grid{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.3rem}
+.tag-opt{font-size:.75rem;background:var(--g100);color:var(--g600);padding:4px 10px;border-radius:20px;cursor:pointer;border:1.5px solid transparent;transition:all .15s;user-select:none}
+.tag-opt.selected{background:#e3f0ff;color:var(--blue);border-color:var(--blue)}
+
+/* VERIFICATION */
+.verify-box{background:#f0f7ff;border-radius:8px;padding:.75rem;margin-bottom:.9rem;border:1.5px solid #c5dcf5}
+.verify-box label{font-size:.82rem;font-weight:600;color:#1a4a8a;display:flex;align-items:flex-start;gap:.5rem;cursor:pointer}
+.verify-box input[type="checkbox"]{margin-top:2px;flex-shrink:0;accent-color:var(--blue);width:14px;height:14px}
+.verify-check-text{line-height:1.35}
+.verify-check-text small{display:block;font-size:.72rem;font-weight:400;color:var(--g600);margin-top:.1rem}
+
+/* GUIDELINES */
+.guidelines-box{background:var(--g100);border-radius:8px;padding:.7rem .85rem;margin-bottom:.9rem;font-size:.75rem;color:var(--g600);line-height:1.5}
+.guidelines-box strong{color:var(--g800);display:block;margin-bottom:.25rem}
+.guidelines-box ul{padding-left:1rem}
+.guidelines-box li{margin-bottom:.15rem}
+
+.char-count{font-size:.72rem;color:var(--g400);text-align:right;margin-top:.2rem}
+.submit-btn{width:100%;background:var(--blue);color:#fff;padding:.75rem;border-radius:10px;font-size:.95rem;font-weight:700;border:none;cursor:pointer;transition:background .15s,transform .1s;margin-top:.25rem}
+.submit-btn:hover:not(:disabled){background:#0047c8;transform:translateY(-1px)}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.anon-note{font-size:.73rem;color:var(--g400);text-align:center;margin-top:.6rem;display:flex;align-items:center;justify-content:center;gap:.3rem}
+
+/* RATING BREAKDOWN */
+.rating-breakdown{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1.1rem 1.25rem;margin-bottom:1rem}
+.rating-breakdown h4{font-size:.85rem;font-weight:700;color:var(--g600);margin-bottom:.75rem}
+.rbd-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem;font-size:.78rem}
+.rbd-lbl{width:30px;text-align:right;color:var(--g600);flex-shrink:0}
+.rbd-bar-wrap{flex:1;height:7px;background:var(--g100);border-radius:4px}
+.rbd-bar{height:100%;border-radius:4px;background:var(--star)}
+.rbd-count{width:22px;color:var(--g400);flex-shrink:0}
+
+/* REVIEWS LIST */
+.reviews-list-section{grid-column:1/2;grid-row:1/3}
+.rl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+.rl-header h3{font-size:1rem;font-weight:700}
+.rl-filter{display:flex;gap:.5rem}
+.rl-filter-btn{font-size:.75rem;background:var(--g100);color:var(--g600);padding:4px 10px;border-radius:20px;cursor:pointer;border:1.5px solid transparent;transition:all .15s}
+.rl-filter-btn.active{background:#e3f0ff;color:var(--blue);border-color:var(--blue)}
+.reviews-list{display:flex;flex-direction:column;gap:.85rem}
+.rv-card{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:1rem 1.1rem}
+.rv-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem;flex-wrap:wrap;gap:.3rem}
+.rv-rating{display:flex;align-items:center;gap:.35rem}
+.rv-stars{display:flex;gap:1px}
+.rvs{font-size:.9rem;color:#dde1e8}
+.rvs.on{color:var(--star)}
+.rv-score{font-weight:700;font-size:.9rem}
+.rv-badges{display:flex;align-items:center;gap:.4rem}
+.verified-badge{font-size:.67rem;font-weight:700;background:var(--green-lt);color:var(--green);padding:2px 7px;border-radius:10px;display:flex;align-items:center;gap:.2rem}
+.rv-meta{font-size:.72rem;color:var(--g400)}
+.rv-sub-scores{display:flex;gap:.6rem;flex-wrap:wrap;margin:.35rem 0;padding:.4rem .5rem;background:var(--g100);border-radius:6px}
+.rv-sub{font-size:.72rem;color:var(--g600);display:flex;align-items:center;gap:.25rem}
+.rv-sub-num{font-weight:700;color:var(--g800)}
+.rv-prompts{margin-top:.5rem}
+.rv-prompt{margin-bottom:.5rem}
+.rv-prompt-q{font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.1rem}
+.rv-prompt-a{font-size:.875rem;color:var(--g600);line-height:1.5}
+.rv-tags{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
+.rv-tag{font-size:.68rem;background:var(--g100);color:var(--g600);padding:2px 7px;border-radius:10px}
+.rv-actions{display:flex;align-items:center;justify-content:space-between;margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--g100)}
+.flag-btn{font-size:.72rem;color:var(--g400);background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:.25rem;padding:0;transition:color .15s}
+.flag-btn:hover{color:#c62828}
+.flag-btn.flagged{color:#c62828}
+.helpful-btn{font-size:.72rem;color:var(--g400);background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:.25rem;padding:0;transition:color .15s}
+.helpful-btn:hover{color:var(--green)}
+.helpful-btn.active{color:var(--green);font-weight:600}
+.no-reviews-state{text-align:center;padding:3rem 1rem;color:var(--g400)}
+.no-reviews-state .nr-icon{font-size:3rem;margin-bottom:.5rem}
+.no-reviews-state p{font-size:.875rem}
+
+/* AGE GATE */
+.age-gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--blue2) 0%,#0d1f44 100%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.age-gate-box{background:#fff;border-radius:20px;padding:2.5rem 2rem;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:fadeUp .35s ease}
+.age-gate-logo{font-size:2rem;font-weight:800;color:var(--blue);margin-bottom:.25rem}
+.age-gate-logo span{color:var(--gold)}
+.age-gate-tagline{font-size:.8rem;color:var(--g400);margin-bottom:1.75rem}
+.age-gate-box h2{font-size:1.25rem;font-weight:800;color:var(--g800);margin-bottom:.5rem}
+.age-gate-box p{font-size:.875rem;color:var(--g600);margin-bottom:1.5rem;line-height:1.5}
+.age-check-label{display:flex;align-items:flex-start;gap:.6rem;background:var(--g100);border-radius:10px;padding:.85rem;margin-bottom:1rem;text-align:left;cursor:pointer;border:1.5px solid transparent;transition:border-color .15s}
+.age-check-label:has(input:checked){border-color:var(--blue);background:#e8f0fe}
+.age-check-label input{margin-top:2px;accent-color:var(--blue);width:16px;height:16px;flex-shrink:0}
+.age-check-text{font-size:.875rem;color:var(--g800);line-height:1.4}
+.age-check-text small{display:block;font-size:.72rem;color:var(--g400);margin-top:.2rem}
+.age-gate-err{font-size:.78rem;color:#c62828;margin-bottom:.75rem;display:none}
+.age-gate-err.show{display:block}
+.age-gate-divider{display:flex;align-items:center;gap:.75rem;margin:1.25rem 0;color:var(--g300);font-size:.75rem}
+.age-gate-divider::before,.age-gate-divider::after{content:'';flex:1;height:1px;background:var(--g200)}
+.signin-options{display:flex;flex-direction:column;gap:.55rem;margin-bottom:1.1rem}
+.signin-opt{width:100%;padding:.65rem 1rem;border-radius:10px;font-size:.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:.65rem;transition:all .15s;border:1.5px solid var(--g200);background:#fff;color:var(--g800)}
+.signin-opt:hover{border-color:var(--blue);color:var(--blue);background:#f0f4ff}
+.signin-opt.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.signin-opt.primary:hover{background:#0047c8}
+.signin-opt.gold{background:var(--gold);color:var(--blue);border-color:var(--gold);font-weight:800}
+.signin-opt.gold:hover{filter:brightness(1.06)}
+.signin-opt-icon{font-size:1.1rem;width:22px;text-align:center;flex-shrink:0}
+.age-gate-legal{font-size:.68rem;color:var(--g300);margin-top:1rem;line-height:1.4}
+
+/* PHOTO UPLOAD */
+.photo-upload-area{border:2px dashed var(--g200);border-radius:10px;padding:1rem;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;background:#fafbfc;position:relative}
+.photo-upload-area:hover,.photo-upload-area.drag-over{border-color:var(--blue);background:#f0f4ff}
+.photo-upload-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.photo-upload-icon{font-size:1.5rem;margin-bottom:.3rem}
+.photo-upload-text{font-size:.8rem;color:var(--g600);line-height:1.4}
+.photo-upload-text strong{color:var(--blue)}
+.photo-preview-grid{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
+.photo-preview{position:relative;width:70px;height:70px;border-radius:8px;overflow:hidden;border:1.5px solid var(--g200)}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+.photo-preview-remove{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:18px;height:18px;font-size:.7rem;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;line-height:1}
+.photo-pending-badge{position:absolute;bottom:0;left:0;right:0;background:rgba(245,127,23,.85);color:#fff;font-size:.55rem;font-weight:700;text-align:center;padding:2px;text-transform:uppercase;letter-spacing:.3px}
+
+/* REVIEW PHOTO GRID */
+.rv-photos{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+.rv-photo{width:80px;height:80px;border-radius:8px;overflow:hidden;cursor:pointer;border:1.5px solid var(--g200);position:relative;flex-shrink:0}
+.rv-photo img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.rv-photo:hover img{transform:scale(1.06)}
+.rv-photo-status{position:absolute;bottom:0;left:0;right:0;font-size:.55rem;font-weight:700;text-align:center;padding:2px;text-transform:uppercase;letter-spacing:.3px}
+.rv-photo-status.pending{background:rgba(245,127,23,.85);color:#fff}
+.rv-photo-status.approved{background:rgba(46,125,50,.85);color:#fff}
+.rv-photo-status.flagged{background:rgba(198,40,40,.85);color:#fff}
+.flag-photo-btn{font-size:.68rem;color:var(--g400);background:none;border:none;cursor:pointer;padding:0;transition:color .15s}
+.flag-photo-btn:hover{color:#c62828}
+
+/* PHOTO LIGHTBOX */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:800;align-items:center;justify-content:center;flex-direction:column;gap:.75rem}
+.lightbox.show{display:flex}
+.lightbox img{max-width:90vw;max-height:80vh;border-radius:10px;object-fit:contain}
+.lightbox-actions{display:flex;gap:.75rem}
+.lightbox-btn{padding:.45rem 1rem;border-radius:20px;font-size:.82rem;font-weight:600;cursor:pointer;border:none}
+.lightbox-close{background:rgba(255,255,255,.15);color:#fff}
+.lightbox-flag{background:#c62828;color:#fff}
+.lightbox-caption{color:rgba(255,255,255,.6);font-size:.78rem}
+
+/* TRUST BAR */
+.trust-bar{background:#fff;border-bottom:1px solid var(--g200);padding:.55rem 1.5rem;display:flex;align-items:center;justify-content:center;gap:2rem;flex-wrap:wrap}
+.trust-item{display:flex;align-items:center;gap:.35rem;font-size:.76rem;color:var(--g600);font-weight:500}
+.trust-item strong{color:var(--g800)}
+
+/* FLAG MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:var(--rad);box-shadow:var(--sh2);padding:1.5rem;max-width:380px;width:90%;animation:fadeUp .25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.modal h3{font-size:1rem;font-weight:700;margin-bottom:.75rem}
+.modal p{font-size:.875rem;color:var(--g600);margin-bottom:1rem}
+.modal-opts{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1.1rem}
+.modal-opt{display:flex;align-items:center;gap:.6rem;font-size:.85rem;cursor:pointer;padding:.4rem .5rem;border-radius:8px;transition:background .1s}
+.modal-opt:hover{background:var(--g100)}
+.modal-opt input{accent-color:var(--blue)}
+.modal-actions{display:flex;gap:.6rem;justify-content:flex-end}
+.modal-cancel{background:var(--g100);color:var(--g600);padding:.5rem 1rem;border-radius:8px;font-size:.875rem;font-weight:600;border:none;cursor:pointer}
+.modal-submit{background:var(--blue);color:#fff;padding:.5rem 1rem;border-radius:8px;font-size:.875rem;font-weight:700;border:none;cursor:pointer}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.75rem;right:1.75rem;background:#1b7a3a;color:#fff;padding:.85rem 1.3rem;border-radius:10px;font-weight:600;font-size:.9rem;box-shadow:0 4px 20px rgba(0,0,0,.2);z-index:999;transform:translateY(80px);opacity:0;transition:transform .3s,opacity .3s;pointer-events:none;max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* VALIDATION */
+.field-error{border-color:#d32f2f!important}
+.err-msg{font-size:.75rem;color:#d32f2f;margin-top:.2rem;display:none}
+.err-msg.show{display:block}
+.star-error,.verify-error{font-size:.75rem;color:#d32f2f;display:none}
+.star-error.show,.verify-error.show{display:block}
+
+/* FORM SECTION DIVIDER */
+.form-section-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--g400);border-top:1px solid var(--g200);padding-top:.75rem;margin-top:.25rem;margin-bottom:.6rem}
+
+/* RESPONSIVE */
+@media(max-width:720px){
+  .loc-content{grid-template-columns:1fr}
+  .review-form-card{position:static;order:-1}
+  .reviews-list-section{grid-column:1}
+  .hero h1{font-size:1.85rem}
+  .nbhd-grid{grid-template-columns:1fr 1fr}
+  .loc-grid{grid-template-columns:1fr 1fr}
+  .lhr-big{font-size:2.8rem}
+  .sub-scores{gap:1rem}
+}
+@media(max-width:440px){
+  .nbhd-grid,.loc-grid{grid-template-columns:1fr}
+}
+.page-loader{display:flex;align-items:center;justify-content:center;padding:4rem;color:var(--g400);gap:.75rem;font-size:.95rem}
+
+/* SHORT-TERM / ALUMNI SECTION */
+.section-tabs{max-width:960px;margin:1.5rem auto 0;padding:0 1.5rem;display:flex;gap:.5rem;flex-wrap:wrap}
+.section-tab{padding:.5rem 1.1rem;border-radius:20px;font-size:.85rem;font-weight:600;cursor:pointer;border:1.5px solid var(--g200);background:#fff;color:var(--g600);transition:all .15s}
+.section-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.alumni-banner{max-width:960px;margin:1.25rem auto 0;padding:0 1.5rem}
+.alumni-banner-inner{background:linear-gradient(135deg,#1a3a6b 0%,#003594 100%);border-radius:var(--rad);padding:1.5rem 1.75rem;color:#fff;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.alumni-banner-text{flex:1;min-width:200px}
+.alumni-banner-text h3{font-size:1.1rem;font-weight:800;margin-bottom:.3rem}
+.alumni-banner-text p{font-size:.85rem;opacity:.82;line-height:1.5}
+.alumni-banner-pills{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.65rem}
+.alumni-pill{background:rgba(255,255,255,.15);color:#fff;font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.25)}
+.alumni-banner-cta{background:var(--gold);color:var(--blue);padding:.6rem 1.25rem;border-radius:20px;font-size:.875rem;font-weight:800;border:none;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:filter .15s}
+.alumni-banner-cta:hover{filter:brightness(1.08)}
+.shortterm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.shortterm-card{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);overflow:hidden;cursor:pointer;transition:box-shadow .2s,transform .15s;border-top:4px solid var(--blue)}
+.shortterm-card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.shortterm-card-body{padding:1.1rem}
+.shortterm-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem;gap:.5rem}
+.shortterm-card-name{font-size:1rem;font-weight:800;color:var(--g800)}
+.shortterm-duration{font-size:.68rem;font-weight:700;background:#e3f0ff;color:var(--blue);padding:3px 8px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+.shortterm-card-desc{font-size:.8rem;color:var(--g600);line-height:1.45;margin-bottom:.75rem}
+.shortterm-features{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.7rem}
+.shortterm-feat{font-size:.7rem;background:var(--g100);color:var(--g600);padding:2px 7px;border-radius:10px}
+.shortterm-footer{display:flex;align-items:center;justify-content:space-between;font-size:.78rem}
+.shortterm-price{font-weight:800;color:var(--g800)}
+.shortterm-price span{font-weight:400;color:var(--g400)}
+.bestfor-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.65rem}
+.bestfor-badge{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:10px}
+.bestfor-badge.student{background:#e3f0ff;color:var(--blue)}
+.bestfor-badge.alumni{background:#fff3e0;color:#e65100}
+.bestfor-badge.family{background:#e8f5e9;color:var(--green)}
+.bestfor-badge.shortterm{background:#f3e5f5;color:#6a1b9a}
+.rv-year{display:inline-block;background:var(--g100);color:var(--g600);font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:10px}
+.renter-type-badge{font-size:.67rem;font-weight:700;padding:2px 7px;border-radius:10px;background:#fff3e0;color:#e65100}
+.duration-badge{font-size:.67rem;font-weight:700;padding:2px 7px;border-radius:10px;background:#f3e5f5;color:#6a1b9a}
+
+/* REQUEST LOCATION */
+.request-section{max-width:960px;margin:2.5rem auto 0;padding:0 1.5rem 3rem}
+.request-box{background:#fff;border-radius:var(--rad);box-shadow:var(--sh);padding:1.75rem 2rem;border-top:4px solid var(--gold)}
+.request-box h3{font-size:1.05rem;font-weight:800;color:var(--g800);margin-bottom:.3rem}
+.request-box p{font-size:.85rem;color:var(--g400);margin-bottom:1.2rem;line-height:1.5}
+.request-fields{display:flex;gap:.75rem;flex-wrap:wrap}
+.request-fields input{flex:1;min-width:180px;padding:.65rem .85rem;border:1.5px solid var(--g200);border-radius:8px;font-size:.875rem;font-family:inherit;color:var(--g800);outline:none;transition:border-color .15s}
+.request-fields input:focus{border-color:var(--blue)}
+.request-submit{padding:.65rem 1.4rem;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:.875rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:filter .15s}
+.request-submit:hover{filter:brightness(1.1)}
+.request-list{margin-top:1.25rem;display:flex;flex-direction:column;gap:.5rem}
+.request-item{display:flex;align-items:center;gap:.75rem;background:var(--g100);border-radius:8px;padding:.6rem .9rem;font-size:.82rem;color:var(--g600)}
+.request-item-name{font-weight:700;color:var(--g800);flex:1}
+.request-item-status{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:10px;background:#fff3e0;color:#e65100}
+.request-item-status.added{background:var(--green-lt);color:var(--green)}
+
+/* MAP */
+.map-section{max-width:960px;margin:2rem auto 0;padding:0 1.5rem}
+.map-section h2{font-size:1rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.8px;margin-bottom:.75rem}
+#neighborhoodMap{height:400px;border-radius:var(--rad);box-shadow:var(--sh);border:1px solid var(--g200)}
+.leaflet-popup-content-wrapper{border-radius:10px!important;box-shadow:0 4px 16px rgba(0,0,0,.15)!important;padding:0!important}
+.leaflet-popup-content{margin:0!important;padding:0!important}
+.map-popup{padding:.75rem 1rem;min-width:160px}
+.map-popup-name{font-size:.95rem;font-weight:800;color:var(--g800);margin-bottom:.2rem}
+.map-popup-type{font-size:.72rem;color:var(--g400);margin-bottom:.4rem}
+.map-popup-rating{display:flex;align-items:center;gap:.4rem;font-size:.82rem}
+.map-popup-avg{font-weight:700}
+.map-popup-desc{font-size:.78rem;color:var(--g600);margin-top:.35rem;line-height:1.4}
+.map-popup-link{display:inline-block;margin-top:.5rem;font-size:.78rem;font-weight:700;color:var(--blue);cursor:pointer}
+.map-popup-link:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+
+<!-- AGE GATE -->
+<div class="age-gate" id="ageGate">
+  <div class="age-gate-box">
+    <div class="age-gate-logo">Rate My <span>Apartments</span></div>
+    <div class="age-gate-tagline">Lexington, VA · Honest Housing Reviews</div>
+    <h2>Before you continue</h2>
+    <p>Rate My Apartments is a verified review platform for renters. To keep our community trustworthy and safe, we require all users to confirm their age and agree to our community standards.</p>
+    <label class="age-check-label">
+      <input type="checkbox" id="ageCheck">
+      <span class="age-check-text">
+        I confirm that I am <strong>18 years of age or older</strong>
+        <small>You must be 18+ to create an account or leave reviews on Rate My Apartments.</small>
+      </span>
+    </label>
+    <label class="age-check-label">
+      <input type="checkbox" id="termsCheck">
+      <span class="age-check-text">
+        I agree to post <strong>honest, first-hand reviews only</strong>
+        <small>Reviews must be based on your own experience. False reviews may be removed.</small>
+      </span>
+    </label>
+    <div class="age-gate-err" id="ageGateErr">Please confirm both boxes to continue.</div>
+    <div class="age-gate-divider">Sign in or continue as guest</div>
+    <div class="signin-options">
+      <button class="signin-opt primary" onclick="ageGateContinue('wl')">
+        <span class="signin-opt-icon">🎓</span>
+        <span>Sign in with W&amp;L Student Email</span>
+      </button>
+      <button class="signin-opt" onclick="ageGateContinue('account')">
+        <span class="signin-opt-icon">👤</span>
+        <span>Create Account / Sign In</span>
+      </button>
+      <button class="signin-opt" onclick="ageGateContinue('guest')">
+        <span class="signin-opt-icon">👁️</span>
+        <span>Browse as Guest (read-only)</span>
+      </button>
+    </div>
+    <div class="signin-options" style="margin-bottom:0">
+      <button class="signin-opt gold" onclick="openLandlordFromGate()">
+        <span class="signin-opt-icon">🏠</span>
+        <span>Landlord / Property Manager Login</span>
+      </button>
+    </div>
+    <div class="age-gate-legal">By continuing you agree to Rate My Apartments's Terms of Service and Privacy Policy. This platform is intended for users 18 and older only.</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo" onclick="goHome()">
+    🏡 <span>Rate My <span class="acc">Apartments</span></span>
+    <span class="pill">BETA</span>
+  </div>
+  <div class="nav-links">
+    <span onclick="goHome()">Browse</span>
+    <span onclick="showHowItWorks()">How It Works</span>
+    <button class="nav-btn" onclick="alert('Student sign-in with W&L email coming soon.')">Student Sign In</button>
+    <div id="navLandlordArea">
+      <button class="nav-btn-gold" onclick="openLandlordModal()">Landlord Login</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════
+     HOME PAGE
+════════════════════════════════════ -->
+<div id="pageHome">
+  <!-- TRUST BAR -->
+  <div class="trust-bar">
+    <div class="trust-item">✅ <strong>Verified Residents Only</strong></div>
+    <div class="trust-item">🔒 <strong>100% Anonymous</strong> reviews</div>
+    <div class="trust-item">🎓 <strong>W&amp;L Students &amp; Alumni</strong></div>
+    <div class="trust-item">18+ <strong>Age-Verified</strong> platform</div>
+    <div class="trust-item">🚩 <strong>Community Moderated</strong></div>
+  </div>
+  <div class="hero">
+    <div class="hero-eyebrow">Washington &amp; Lee University — Lexington, VA</div>
+    <h1>Rent Smart in <em>Lexington</em></h1>
+    <p>Honest reviews from verified residents — for first-time student renters, returning alumni, and visiting families who need the real story before signing a lease.</p>
+    <div class="hero-ctas">
+      <button class="btn-primary" onclick="document.getElementById('browseSection').scrollIntoView({behavior:'smooth'})">Browse Neighborhoods</button>
+      <button class="btn-secondary" onclick="showHowItWorks()">How Does It Work?</button>
+    </div>
+    <div class="hero-stats">
+      <div><strong id="statTotal">—</strong>verified reviews</div>
+      <div><strong id="statNeighborhoods">10</strong>neighborhoods</div>
+      <div><strong id="statVerified">—</strong>verified residents</div>
+    </div>
+  </div>
+
+  <!-- SEARCH + FILTERS -->
+  <div class="search-wrap">
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="searchInput" type="text" placeholder="Search by address, street, or neighborhood…" oninput="onSearch(this.value)" onblur="setTimeout(()=>hideSearchDrop(),200)" autocomplete="off"/>
+        <div class="search-dropdown" id="searchDropdown"></div>
+      </div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Filter by:</span>
+      <select class="filter-select" disabled title="Only Virginia available in this prototype">
+        <option>Virginia</option>
+      </select>
+      <select class="filter-select" disabled title="Only Lexington available in this prototype">
+        <option>Lexington</option>
+      </select>
+      <select class="filter-select" id="filterNeighborhood" onchange="onFilterNeighborhood(this.value)">
+        <option value="">All Neighborhoods</option>
+        <option value="downtown">Downtown</option>
+        <option value="northlex">North Lexington</option>
+        <option value="southlex">South Lexington</option>
+        <option value="jordans">Jordan's Point</option>
+        <option value="campusedge">Campus Edge</option>
+        <option value="windfall">Windfall Hill</option>
+        <option value="kappahill">Kappa Hill</option>
+        <option value="furrsmill">Furrs Mill Road</option>
+        <option value="greenhouse">Greenhouse Road</option>
+        <option value="otherhouses">Other Senior Houses</option>
+      </select>
+      <select class="filter-select" id="filterPrice" onchange="onFilterPrice(this.value)">
+        <option value="">Any Price</option>
+        <option value="low">Under $600 / mo</option>
+        <option value="mid">$600 – $900 / mo</option>
+        <option value="high">$900+ / mo</option>
+      </select>
+      <select class="filter-select" id="filterDuration" onchange="onFilterDuration(this.value)">
+        <option value="">Any Duration</option>
+        <option value="shortterm">Short-Term (1–3 months)</option>
+        <option value="semester">1 Semester</option>
+        <option value="year">Full Year</option>
+      </select>
+      <select class="filter-select" id="filterRenterType" onchange="onFilterRenterType(this.value)">
+        <option value="">All Renters</option>
+        <option value="student">Current Students</option>
+        <option value="alumni">Alumni &amp; Families</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- SECTION TABS -->
+  <div class="section-tabs">
+    <button class="section-tab active" onclick="setSection('all',this)">All Properties</button>
+    <button class="section-tab" onclick="setSection('shortterm',this)">Short-Term &amp; Alumni Stays</button>
+    <button class="section-tab" onclick="setSection('student',this)">Student Housing</button>
+  </div>
+
+  <!-- ALUMNI BANNER (shown in short-term section) -->
+  <div class="alumni-banner" id="alumniBanner" style="display:none">
+    <div class="alumni-banner-inner">
+      <div class="alumni-banner-text">
+        <h3>Visiting for the season? We've got you covered.</h3>
+        <p>Whether you're here for your daughter's soccer season, a reunion, or a few months working remotely — find furnished, short-term-friendly rentals reviewed by people who've actually stayed.</p>
+        <div class="alumni-banner-pills">
+          <span class="alumni-pill">Furnished options</span>
+          <span class="alumni-pill">1–3 month leases</span>
+          <span class="alumni-pill">Family-friendly picks</span>
+          <span class="alumni-pill">Near athletic fields</span>
+          <span class="alumni-pill">Pet-friendly</span>
+        </div>
+      </div>
+      <button class="alumni-banner-cta" onclick="document.getElementById('browseSection').scrollIntoView({behavior:'smooth'})">Browse Short-Term Rentals</button>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div class="map-section">
+    <h2>Neighborhood Map</h2>
+    <div id="neighborhoodMap"></div>
+  </div>
+
+  <div class="heatmap-legend" id="browseSection">
+    <h2>Neighborhood Heat Map</h2>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Highly Rated (4.0+)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Mixed Reviews (3.0–3.9)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Needs Improvement (&lt;3.0)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--g300)"></div>Not Enough Data</div>
+  </div>
+
+  <div class="home-section">
+    <div class="nbhd-grid" id="nbhdGrid"></div>
+  </div>
+
+  <!-- REQUEST A LOCATION -->
+  <div class="request-section">
+    <div class="request-box">
+      <h3>Don't see your location? Request it here.</h3>
+      <p>Know a house that's not listed yet? Submit the name and/or address below and we'll get it added. Once confirmed, it'll appear on the map and be open for reviews.</p>
+      <div class="request-fields">
+        <input type="text" id="reqName" placeholder="House name (e.g. Hogback, 14 Oak St)" maxlength="80">
+        <input type="text" id="reqAddress" placeholder="Street address if known" maxlength="100">
+        <input type="text" id="reqNeighborhood" placeholder="Area / neighborhood (optional)" maxlength="60">
+        <button class="request-submit" onclick="submitLocationRequest()">Submit Request</button>
+      </div>
+      <div class="request-list" id="requestList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     NEIGHBORHOOD PAGE
+════════════════════════════════════ -->
+<div id="pageNeighborhood" style="display:none">
+  <div class="breadcrumb" id="nbhdBreadcrumb"></div>
+  <div id="nbhdHero"></div>
+  <div class="ai-summary-section" id="aiSummarySection"></div>
+  <div class="loc-section">
+    <h2 id="locSectionLabel">Apartments &amp; Properties</h2>
+    <div class="loc-grid" id="locGrid"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     LOCATION PAGE
+════════════════════════════════════ -->
+<div id="pageLocation" style="display:none">
+  <div class="breadcrumb" id="locBreadcrumb"></div>
+  <div id="locHero"></div>
+  <div class="loc-content">
+
+    <!-- LEFT: reviews -->
+    <div class="reviews-list-section">
+      <div class="rl-header">
+        <h3 id="reviewsHeading">Reviews</h3>
+        <div class="rl-filter">
+          <button class="rl-filter-btn active" onclick="setFilter('all',this)">All</button>
+          <button class="rl-filter-btn" onclick="setFilter('verified',this)">Verified Only</button>
+        </div>
+      </div>
+      <div id="reviewsList"></div>
+    </div>
+
+    <!-- RIGHT: breakdown + form -->
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="rating-breakdown" id="ratingBreakdown" style="display:none"></div>
+      <div class="review-form-card">
+        <h3>✏️ Leave a Review</h3>
+        <div class="form-subtitle">Help first-time renters make better decisions.</div>
+
+        <!-- Verification -->
+        <div class="verify-box">
+          <label>
+            <input type="checkbox" id="verifyCheck" onchange="updateVerify()">
+            <span class="verify-check-text">
+              I currently live or have lived at this property
+              <small>Keeping reviews from actual residents helps everyone.</small>
+            </span>
+          </label>
+        </div>
+        <div class="verify-error" id="verifyError">Please confirm you live/lived here.</div>
+
+        <!-- Overall rating -->
+        <div class="fr">
+          <label>Overall Rating <span style="color:#d32f2f">*</span></label>
+          <div class="sri" id="starInput">
+            <input type="radio" id="s5" name="rating" value="5"><label for="s5"></label>
+            <input type="radio" id="s4" name="rating" value="4"><label for="s4"></label>
+            <input type="radio" id="s3" name="rating" value="3"><label for="s3"></label>
+            <input type="radio" id="s2" name="rating" value="2"><label for="s2"></label>
+            <input type="radio" id="s1" name="rating" value="1"><label for="s1"></label>
+          </div>
+          <div class="star-error" id="starError">Please select a star rating.</div>
+        </div>
+
+        <!-- Sub-ratings -->
+        <div class="form-section-label">Rate Specific Factors</div>
+        <div class="fr">
+          <label>Landlord / Management</label>
+          <div class="sub-sri" id="srLandlord">
+            <input type="radio" id="ll5" name="r_landlord" value="5"><label for="ll5"></label>
+            <input type="radio" id="ll4" name="r_landlord" value="4"><label for="ll4"></label>
+            <input type="radio" id="ll3" name="r_landlord" value="3"><label for="ll3"></label>
+            <input type="radio" id="ll2" name="r_landlord" value="2"><label for="ll2"></label>
+            <input type="radio" id="ll1" name="r_landlord" value="1"><label for="ll1"></label>
+          </div>
+        </div>
+        <div class="fr">
+          <label>Safety &amp; Security</label>
+          <div class="sub-sri" id="srSafety">
+            <input type="radio" id="sf5" name="r_safety" value="5"><label for="sf5"></label>
+            <input type="radio" id="sf4" name="r_safety" value="4"><label for="sf4"></label>
+            <input type="radio" id="sf3" name="r_safety" value="3"><label for="sf3"></label>
+            <input type="radio" id="sf2" name="r_safety" value="2"><label for="sf2"></label>
+            <input type="radio" id="sf1" name="r_safety" value="1"><label for="sf1"></label>
+          </div>
+        </div>
+        <div class="fr">
+          <label>Value for Price</label>
+          <div class="sub-sri" id="srValue">
+            <input type="radio" id="vl5" name="r_value" value="5"><label for="vl5"></label>
+            <input type="radio" id="vl4" name="r_value" value="4"><label for="vl4"></label>
+            <input type="radio" id="vl3" name="r_value" value="3"><label for="vl3"></label>
+            <input type="radio" id="vl2" name="r_value" value="2"><label for="vl2"></label>
+            <input type="radio" id="vl1" name="r_value" value="1"><label for="vl1"></label>
+          </div>
+        </div>
+
+        <!-- Structured prompts -->
+        <div class="form-section-label">Tell Us More</div>
+        <div class="fr">
+          <label>Property condition <span style="color:#d32f2f">*</span></label>
+          <textarea id="q1Text" maxlength="300" placeholder="Describe the condition of the unit — appliances, maintenance, cleanliness…" oninput="updateChar(this,'q1Count')"></textarea>
+          <div class="char-count"><span id="q1Count">0</span>/300</div>
+        </div>
+        <div class="fr">
+          <label>Landlord experience</label>
+          <textarea id="q2Text" maxlength="300" placeholder="How responsive were they? Did they fix issues? Any red flags?" oninput="updateChar(this,'q2Count')"></textarea>
+          <div class="char-count"><span id="q2Count">0</span>/300</div>
+        </div>
+        <div class="fr">
+          <label>What's the area like?</label>
+          <textarea id="q3Text" maxlength="300" placeholder="Noise, walkability, parking, safety at night, neighbors…" oninput="updateChar(this,'q3Count')"></textarea>
+          <div class="char-count"><span id="q3Count">0</span>/300</div>
+        </div>
+        <div class="fr">
+          <label>Would you recommend it? <span style="color:#d32f2f">*</span></label>
+          <select id="recommendSelect">
+            <option value="">— Choose one —</option>
+            <option value="yes">Yes — I'd recommend this to a first-time renter</option>
+            <option value="maybe">Maybe — with some caveats</option>
+            <option value="no">No — I'd advise against it</option>
+          </select>
+          <div class="err-msg" id="recError">Please select a recommendation.</div>
+        </div>
+
+        <!-- Best suited for -->
+        <div class="fr">
+          <label>Best suited for</label>
+          <select id="suitedForSelect">
+            <option value="">— Select renter type —</option>
+            <option value="student">Current W&amp;L student</option>
+            <option value="alumni">W&amp;L alumni / returning visitor</option>
+            <option value="family">Family / parent of student</option>
+            <option value="any">Anyone — good for all renters</option>
+          </select>
+        </div>
+
+        <!-- Lifestyle tags -->
+        <div class="fr">
+          <label>Tags (select all that apply)</label>
+          <div style="font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.4px;margin-bottom:.3rem">General</div>
+          <div class="tags-grid" id="tagsGrid">
+            <span class="tag-opt" onclick="toggleTag(this)">Good value</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Near campus</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Good parking</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Pet friendly</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Responsive landlord</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Walkable</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Furnished</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Good WiFi</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Near athletic fields</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Move-in ready</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Flexible lease</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Short-term friendly</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Family friendly</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Maintenance issues</span>
+          </div>
+          <div style="font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.4px;margin:.65rem 0 .3rem">Aesthetic</div>
+          <div class="tags-grid">
+            <span class="tag-opt" onclick="toggleTag(this)">Modern &amp; updated</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Charming / vintage feel</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Well-maintained</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Dated / worn</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Great natural light</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Spacious layout</span>
+          </div>
+          <div style="font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.4px;margin:.65rem 0 .3rem">Noise Level</div>
+          <div class="tags-grid">
+            <span class="tag-opt" onclick="toggleTag(this)">Very quiet</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Some street noise</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Loud at night</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Great for studying</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Thin walls</span>
+          </div>
+          <div style="font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.4px;margin:.65rem 0 .3rem">Social / Party Life</div>
+          <div class="tags-grid">
+            <span class="tag-opt" onclick="toggleTag(this)">Active social scene</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Party-friendly area</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Low-key / chill vibe</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Close to nightlife</span>
+            <span class="tag-opt" onclick="toggleTag(this)">Quiet neighbors</span>
+          </div>
+        </div>
+
+        <!-- Photo upload -->
+        <div class="fr">
+          <label>Add Photos <span style="font-weight:400;color:var(--g400)">(optional, max 4)</span></label>
+          <div class="photo-upload-area" id="photoUploadArea">
+            <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotoSelect(this)">
+            <div class="photo-upload-icon">📷</div>
+            <div class="photo-upload-text"><strong>Upload photos</strong> of the property<br>JPG, PNG · Max 4 photos · 10MB each</div>
+          </div>
+          <div class="photo-preview-grid" id="photoPreviewGrid"></div>
+          <div class="hint">Photos are reviewed by moderators before being made public. Do not include images of people or personal information.</div>
+        </div>
+
+        <!-- Guidelines reminder -->
+        <div class="guidelines-box">
+          <strong>Community Guidelines</strong>
+          <ul>
+            <li>Only review places you've actually lived</li>
+            <li>Be specific and helpful — not personal</li>
+            <li>No names of landlords/neighbors</li>
+            <li>Flag reviews that seem fake or abusive</li>
+          </ul>
+        </div>
+
+        <div class="fr">
+          <label>Who are you? <span style="font-weight:400;color:var(--g400)">(optional)</span></label>
+          <select id="classYear">
+            <option value="">— Select —</option>
+            <optgroup label="Current Students">
+              <option value="Class of 2027">Class of 2027</option>
+              <option value="Class of 2026">Class of 2026</option>
+              <option value="Class of 2025">Class of 2025</option>
+              <option value="Class of 2024">Class of 2024</option>
+              <option value="Graduate Student">Graduate Student</option>
+            </optgroup>
+            <optgroup label="Alumni &amp; Families">
+              <option value="W&L Alum">W&amp;L Alum</option>
+              <option value="Alumni Parent">Alumni Parent / Sports Family</option>
+              <option value="W&L Faculty / Staff">W&amp;L Faculty / Staff</option>
+              <option value="Short-Term Visitor">Short-Term Visitor</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="fr">
+          <label>How long did you rent? <span style="font-weight:400;color:var(--g400)">(optional)</span></label>
+          <select id="rentalDuration">
+            <option value="">— Select —</option>
+            <option value="1 month or less">1 month or less</option>
+            <option value="2–3 months">2–3 months (short-term)</option>
+            <option value="1 semester">1 semester</option>
+            <option value="Full academic year">Full academic year</option>
+            <option value="1+ year">1+ year</option>
+          </select>
+        </div>
+
+        <div class="err-msg" id="textError" style="display:none">Please describe the property condition (at least 20 characters).</div>
+        <button class="submit-btn" id="submitBtn" onclick="submitReview()">Submit Anonymous Review →</button>
+        <div class="anon-note">🔒 Completely anonymous — no name, no email stored</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LANDLORD DASHBOARD PAGE -->
+<div id="pageLandlord">
+  <div class="ll-dash-hero">
+    <div style="max-width:860px;margin:0 auto">
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.6;margin-bottom:.4rem">Landlord Portal</div>
+      <h1>Welcome back, <span id="llName">Properties LLC</span></h1>
+      <p>Manage your listings and respond to tenant reviews.</p>
+      <div class="ll-dash-stats">
+        <div class="ll-stat"><div class="ll-stat-num">4</div><div class="ll-stat-lbl">Listings</div></div>
+        <div class="ll-stat"><div class="ll-stat-num">12</div><div class="ll-stat-lbl">Total Reviews</div></div>
+        <div class="ll-stat"><div class="ll-stat-num">3.8</div><div class="ll-stat-lbl">Avg Rating</div></div>
+        <div class="ll-stat"><div class="ll-stat-num">2</div><div class="ll-stat-lbl">Pending Responses</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="ll-dash-content">
+    <div class="ll-section-title">Your Listings</div>
+    <div class="ll-prop-card">
+      <div class="ll-prop-info">
+        <div class="ll-prop-name">The Colonnade Apts</div>
+        <div class="ll-prop-meta">Downtown · 8 units · Last review 2 days ago</div>
+      </div>
+      <div class="ll-prop-rating">
+        <span class="ll-prop-avg" style="color:#f57f17">3.5</span>
+        <span style="color:var(--star)">★★★½</span>
+      </div>
+      <div class="ll-prop-actions">
+        <button class="ll-prop-btn" onclick="goLocation('downtown',0);setTimeout(()=>showPage('pageLocation'),50)">View Reviews</button>
+        <button class="ll-prop-btn" onclick="alert('Edit listing coming in full version.')">Edit Listing</button>
+      </div>
+    </div>
+    <div class="ll-prop-card">
+      <div class="ll-prop-info">
+        <div class="ll-prop-name">Nelson St House</div>
+        <div class="ll-prop-meta">Downtown · 1 unit · Last review 6 days ago</div>
+      </div>
+      <div class="ll-prop-rating">
+        <span class="ll-prop-avg" style="color:#2e7d32">5.0</span>
+        <span style="color:var(--star)">★★★★★</span>
+      </div>
+      <div class="ll-prop-actions">
+        <button class="ll-prop-btn" onclick="goLocation('downtown',1);setTimeout(()=>showPage('pageLocation'),50)">View Reviews</button>
+        <button class="ll-prop-btn" onclick="alert('Edit listing coming in full version.')">Edit Listing</button>
+      </div>
+    </div>
+    <div class="ll-prop-card">
+      <div class="ll-prop-info">
+        <div class="ll-prop-name">Maple Ave Houses</div>
+        <div class="ll-prop-meta">North Lexington · 3 units · Last review 9 days ago</div>
+      </div>
+      <div class="ll-prop-rating">
+        <span class="ll-prop-avg" style="color:#2e7d32">4.5</span>
+        <span style="color:var(--star)">★★★★½</span>
+      </div>
+      <div class="ll-prop-actions">
+        <button class="ll-prop-btn" onclick="goLocation('northlex',0);setTimeout(()=>showPage('pageLocation'),50)">View Reviews</button>
+        <button class="ll-prop-btn" onclick="alert('Edit listing coming in full version.')">Edit Listing</button>
+      </div>
+    </div>
+    <div class="ll-prop-card">
+      <div class="ll-prop-info">
+        <div class="ll-prop-name">Campus View Houses</div>
+        <div class="ll-prop-meta">Campus Edge · 2 units · Last review 3 days ago</div>
+      </div>
+      <div class="ll-prop-rating">
+        <span class="ll-prop-avg" style="color:#f57f17">3.2</span>
+        <span style="color:var(--star)">★★★</span>
+      </div>
+      <div class="ll-prop-actions">
+        <button class="ll-prop-btn" onclick="goLocation('campusedge',1);setTimeout(()=>showPage('pageLocation'),50)">View Reviews</button>
+        <button class="ll-prop-btn" onclick="alert('Edit listing coming in full version.')">Edit Listing</button>
+      </div>
+    </div>
+
+    <div class="ll-section-title">Recent Reviews — Respond</div>
+
+    <div class="ll-review-card">
+      <div class="ll-review-top">
+        <span class="ll-review-prop">The Colonnade Apts</span>
+        <span style="font-size:.72rem;color:var(--g400)">Feb 12, 2026 · ★★★★</span>
+      </div>
+      <div class="ll-review-text">"Units are clean and well-maintained. Appliances were updated — dishwasher and washer/dryer in unit which is great. Landlord responds within 24 hours usually."</div>
+      <div class="ll-respond-area" id="resp1">
+        <div style="font-size:.75rem;font-weight:700;color:var(--g600);margin-bottom:.35rem">Respond as Landlord</div>
+        <textarea placeholder="Thank the tenant or address their feedback professionally…"></textarea>
+        <div class="ll-respond-btns">
+          <button class="ll-respond-cancel" onclick="cancelRespond('resp1')">Cancel</button>
+          <button class="ll-respond-submit" onclick="postRespond('resp1','resp1Posted')">Post Response</button>
+        </div>
+      </div>
+      <div class="ll-response-posted" id="resp1Posted">✅ Response posted — tenants will see it on the review.</div>
+    </div>
+
+    <div class="ll-review-card">
+      <div class="ll-review-top">
+        <span class="ll-review-prop">The Colonnade Apts</span>
+        <span style="font-size:.72rem;color:var(--g400)">Jan 8, 2026 · ★★★</span>
+      </div>
+      <div class="ll-review-text">"The common areas are a bit run down. My unit was fine but hallways smell musty. Hard to reach — took 2 weeks to fix my broken lock."</div>
+      <div class="ll-respond-area" id="resp2">
+        <div style="font-size:.75rem;font-weight:700;color:var(--g600);margin-bottom:.35rem">Respond as Landlord</div>
+        <textarea placeholder="Thank the tenant or address their feedback professionally…"></textarea>
+        <div class="ll-respond-btns">
+          <button class="ll-respond-cancel" onclick="cancelRespond('resp2')">Cancel</button>
+          <button class="ll-respond-submit" onclick="postRespond('resp2','resp2Posted')">Post Response</button>
+        </div>
+      </div>
+      <div class="ll-response-posted" id="resp2Posted">✅ Response posted — tenants will see it on the review.</div>
+    </div>
+
+    <div style="text-align:center;margin-top:1.5rem">
+      <button class="btn-primary" onclick="landlordLogout()">Log Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ADDRESS MODAL -->
+<div class="modal-overlay" id="addAddressModal">
+  <div class="modal" style="max-width:440px">
+    <h3>📍 Add This Address</h3>
+    <p id="addAddrText" style="font-size:.875rem;color:var(--g600);margin-bottom:1rem"></p>
+    <div style="margin-bottom:.85rem">
+      <div style="font-size:.8rem;font-weight:600;color:var(--g600);margin-bottom:.3rem">Assign to Neighborhood</div>
+      <select id="addAddrNbhd" style="width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:.5rem .8rem;font-size:.88rem;font-family:inherit;outline:none">
+        <option value="">— Auto-detect from location —</option>
+      </select>
+    </div>
+    <div style="margin-bottom:.85rem">
+      <div style="font-size:.8rem;font-weight:600;color:var(--g600);margin-bottom:.3rem">Property Type</div>
+      <select id="addAddrType" style="width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:.5rem .8rem;font-size:.88rem;font-family:inherit;outline:none">
+        <option value="House">House</option>
+        <option value="Apartment">Apartment</option>
+        <option value="Duplex">Duplex</option>
+        <option value="Apartment Complex">Apartment Complex</option>
+        <option value="Townhouse">Townhouse</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div style="font-size:.75rem;color:var(--g400);background:var(--g100);border-radius:8px;padding:.6rem .75rem;margin-bottom:1rem;line-height:1.45">
+      Adding this address makes it available for reviews. It will appear under the assigned neighborhood and show on the map.
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeAddressModal()">Cancel</button>
+      <button class="modal-submit" onclick="confirmAddAddress()">Add Address →</button>
+    </div>
+  </div>
+</div>
+
+<!-- LANDLORD LOGIN MODAL -->
+<div class="modal-overlay" id="landlordModal">
+  <div class="modal ll-modal">
+    <div class="ll-tabs">
+      <div class="ll-tab active" onclick="setLLTab('login',this)">Sign In</div>
+      <div class="ll-tab" onclick="setLLTab('register',this)">Register</div>
+    </div>
+    <div id="llLoginForm">
+      <div class="ll-field">
+        <label>Email</label>
+        <input type="email" id="llEmail" placeholder="landlord@example.com"/>
+      </div>
+      <div class="ll-field">
+        <label>Password</label>
+        <input type="password" id="llPassword" placeholder="••••••••"/>
+      </div>
+      <button class="ll-login-btn" onclick="landlordLogin()">Sign In to Landlord Portal →</button>
+      <div class="ll-note">🔒 This is a prototype — any credentials will work.</div>
+    </div>
+    <div id="llRegisterForm" style="display:none">
+      <div class="ll-field">
+        <label>Business / Name</label>
+        <input type="text" id="llBizName" placeholder="e.g. Smith Properties LLC"/>
+      </div>
+      <div class="ll-field">
+        <label>Email</label>
+        <input type="email" placeholder="landlord@example.com"/>
+      </div>
+      <div class="ll-field">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••"/>
+      </div>
+      <button class="ll-login-btn" onclick="landlordLogin()">Create Landlord Account →</button>
+      <div class="ll-note">Verification of property ownership would be required in the full version.</div>
+    </div>
+    <div class="modal-actions" style="margin-top:1rem;justify-content:center">
+      <button class="modal-cancel" onclick="closeLandlordModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- FLAG MODAL -->
+<div class="modal-overlay" id="flagModal">
+  <div class="modal">
+    <h3>Flag This Review</h3>
+    <p>Why are you flagging this review? Our moderators will take a look.</p>
+    <div class="modal-opts">
+      <label class="modal-opt"><input type="radio" name="flagReason" value="fake"> Reviewer doesn't live here</label>
+      <label class="modal-opt"><input type="radio" name="flagReason" value="inappropriate"> Inappropriate or offensive</label>
+      <label class="modal-opt"><input type="radio" name="flagReason" value="inaccurate"> Factually incorrect</label>
+      <label class="modal-opt"><input type="radio" name="flagReason" value="other"> Other</label>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeFlagModal()">Cancel</button>
+      <button class="modal-submit" onclick="submitFlag()">Submit Flag</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <img id="lightboxImg" src="" alt="Property photo"/>
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+  <div class="lightbox-actions">
+    <button class="lightbox-btn lightbox-flag" onclick="flagLightboxPhoto()">🚩 Flag This Photo</button>
+    <button class="lightbox-btn lightbox-close" onclick="closeLightbox()">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+// DATA — Mock reviews for prototype testing
+// ════════════════════════════════════════════
+const NEIGHBORHOODS = [
+  {
+    id: 'downtown',
+    name: 'Downtown',
+    color: '#003594',
+    desc: 'Walking distance to campus and Main St restaurants. Mix of apartments and older houses.',
+    aiSummary: 'Most residents love the walkability and proximity to campus, but noise and parking are consistent pain points. Landlord responsiveness is hit-or-miss — some properties are well-managed, others less so. Best for students who value convenience over quiet.',
+    locations: [
+      { name: 'The Colonnade Apts', type: 'Apartment Complex' },
+      { name: 'Nelson St House', type: 'Single-Family House' },
+      { name: 'Main & Randolph', type: 'Apartment' },
+      { name: 'Henry St Duplex', type: 'Duplex' },
+    ],
+  },
+  {
+    id: 'northlex',
+    name: 'North Lexington',
+    color: '#2e7d32',
+    desc: 'Quieter residential streets north of campus. Good mix of families and students.',
+    aiSummary: 'Reviewers consistently mention the quiet atmosphere and friendly neighbors. It\'s a 10–15 min walk to campus but many residents feel the peace and quiet is worth it. Landlords tend to be local and responsive. Great option for first-time renters who want a more "real neighborhood" feel.',
+    locations: [
+      { name: 'Maple Ave Houses', type: 'House' },
+      { name: 'Ridgeway Apartments', type: 'Apartment Complex' },
+      { name: 'Lylburn Downs Area', type: 'House/Duplex' },
+    ],
+  },
+  {
+    id: 'southlex',
+    name: 'South Lexington',
+    color: '#f57f17',
+    desc: 'More affordable options further from campus. Requires a car or bike for most errands.',
+    aiSummary: 'Mixed reviews — rents are lower but several reviewers flagged maintenance issues and slow landlord responses. The area itself is quiet and safe, but you\'ll need a car. If you\'re on a tight budget and have reliable transport, it can work well.',
+    locations: [
+      { name: 'Covington Pike Apts', type: 'Apartment Complex' },
+      { name: 'South Main Houses', type: 'House' },
+      { name: 'Old Buena Vista Rd', type: 'House/Duplex' },
+    ],
+  },
+  {
+    id: 'jordans',
+    name: "Jordan's Point",
+    color: '#6a1b9a',
+    desc: 'Scenic area near the river. Newer developments mixed with older rentals.',
+    aiSummary: 'A small but growing rental area. Reviews highlight the scenic setting and newer units, though it\'s one of the pricier options near campus. Only a handful of reviews so far — check back as more residents share their experiences.',
+    locations: [
+      { name: "Jordan's Point Complex", type: 'Apartment Complex' },
+      { name: 'River View Houses', type: 'House' },
+    ],
+  },
+  {
+    id: 'campusedge',
+    name: 'Campus Edge',
+    color: '#b71c1c',
+    desc: 'Directly adjacent to W&L — closest off-campus housing. Highest demand area.',
+    aiSummary: 'The most convenient location gets mixed reviews. While the proximity to campus is unbeatable, several reviewers note dated units, noise from other students, and above-market rents. Landlords know students will pay a premium. First-time renters should compare closely before signing.',
+    locations: [
+      { name: 'University Blvd Apts', type: 'Apartment Complex' },
+      { name: 'Campus View Houses', type: 'House' },
+      { name: 'Lee Ave Rentals', type: 'Duplex' },
+    ],
+  },
+  {
+    id: 'windfall',
+    name: 'Windfall Hill',
+    color: '#558b2f',
+    desc: 'The iconic W&L senior area along Winding Way — dozens of named houses, a decades-long tradition. Most walkable senior area.',
+    aiSummary: 'Windfall Hill is the most storied senior housing area at W&L. Houses along Winding Way have passed down through generations and carry strong community identities. The road is walkable to campus and the social scene is unmatched. Confirmed addresses are listed below — houses without addresses are still being mapped by the community.',
+    locations: [
+      { name: '125 Winding Way (Windfall)', type: 'House — Iconic Senior Rental' },
+      { name: '120 Winding Way (Upper Windfall)', type: 'House — Popular Senior Rental' },
+      { name: '135 Winding Way (Pumptown)', type: 'House — Popular Senior Rental' },
+      { name: '25 Winding Way (Nostril)', type: 'House — Popular Senior Rental' },
+      { name: '45 Winding Way (Kwan)', type: 'House — Popular Senior Rental' },
+      { name: '342 Winding Way (Graceland)', type: 'House — Popular Senior Rental' },
+      { name: '19 Winding Way (Lower Windfall)', type: 'House — Popular Senior Rental' },
+      { name: '115 Winding Way (Downwind)', type: 'House — Popular Senior Rental' },
+      { name: '119 Winding Way (Downfall)', type: 'House — Popular Senior Rental' },
+      { name: 'Rainforest Cafe', type: 'House — Popular Senior Rental (address TBD)' },
+      { name: 'Fishbait', type: 'House — Popular Senior Rental (address TBD)' },
+      { name: 'Batcave', type: 'House — Popular Senior Rental (address TBD)' },
+      { name: "Jacob's Ladder", type: 'House — Popular Senior Rental (address TBD)' },
+      { name: 'Amityville', type: 'House — Popular Senior Rental (address TBD)' },
+      { name: 'Munster', type: 'House — Popular Senior Rental (address TBD)' },
+    ],
+  },
+  {
+    id: 'kappahill',
+    name: 'Kappa Hill',
+    color: '#ad1457',
+    desc: 'Classic W&L senior cluster on Sandbridge Lane and King Rail Lane. Named houses with long traditions.',
+    aiSummary: 'Kappa Hill houses are physically located on Sandbridge Lane and King Rail Lane. Leases are often signed by February of freshman year — highly competitive. Each house has a distinct name: Bungalow, Barns, Midway, Lodell, Ark, Backside, Doublewide. King Rail adds White Castle, Dixie, and a third house. All require a car.',
+    locations: [
+      { name: '45 Sandbridge Ln', type: 'House — Kappa Hill (name TBD)' },
+      { name: '55 Sandbridge Ln', type: 'House — Kappa Hill (name TBD)' },
+      { name: '65 Sandbridge Ln', type: 'House — Kappa Hill (name TBD)' },
+      { name: '70 Sandbridge Ln', type: 'House — Kappa Hill (name TBD)' },
+      { name: '72 Sandbridge Ln', type: 'House — Kappa Hill (name TBD)' },
+      { name: 'Bungalow', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+      { name: 'Barns', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+      { name: 'Midway', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+      { name: 'Lodell', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+      { name: 'Ark', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+      { name: 'Backside', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+      { name: 'Doublewide', type: 'House — Kappa Hill (Sandbridge Ln, exact # TBD)' },
+    ],
+  },
+  {
+    id: 'furrsmill',
+    name: 'Furrs Mill Road',
+    color: '#4527a0',
+    desc: 'Popular senior corridor south of town. Home of the Poles cluster (High Meadow Dr). Requires a car.',
+    aiSummary: 'Furrs Mill Road is one of the most popular areas for W&L seniors wanting more space. The "Poles" houses on High Meadow Drive are especially sought after — there are 6 total, numbered Poles 1–6. Larger properties, lower prices, and quiet surroundings are the draw. A car is essential. Greenhouse Road nearby also has several well-regarded senior rentals.',
+    locations: [
+      { name: '199 Furrs Mill Rd (Poles 1)', type: 'House — Popular Senior Rental (The Poles)' },
+      { name: '207 Furrs Mill Rd (Poles 2)', type: 'House — Popular Senior Rental (The Poles)' },
+      { name: '217 Furrs Mill Rd (Poles 3)', type: 'House — Popular Senior Rental (The Poles)' },
+      { name: '227 Furrs Mill Rd (Poles 4)', type: 'House — Popular Senior Rental (The Poles)' },
+      { name: '235 Furrs Mill Rd (Poles 5)', type: 'House — Popular Senior Rental (The Poles)' },
+      { name: '245 Furrs Mill Rd (Poles 6)', type: 'House — Popular Senior Rental (The Poles)' },
+      { name: '58 Furrs Mill Rd', type: 'House' },
+      { name: '108 Furrs Mill Rd', type: 'House / Apartment' },
+      { name: '187 Furrs Mill Rd (River House)', type: 'House — Popular Senior Rental' },
+      { name: '356 Furrs Mill Rd', type: 'House' },
+      { name: '2 High Meadow Dr', type: 'House — Popular Senior Rental' },
+      { name: '8 High Meadow Dr', type: 'House — Popular Senior Rental' },
+      { name: '11 High Meadow Dr', type: 'House — Popular Senior Rental' },
+      { name: '15 High Meadow Dr', type: 'House — Popular Senior Rental' },
+    ],
+  },
+  {
+    id: 'greenhouse',
+    name: 'Greenhouse Road',
+    color: '#1b5e20',
+    desc: 'Residential road south of Lexington with several large senior rental houses. Quiet, spacious, requires a car.',
+    aiSummary: 'Greenhouse Road has become a go-to for W&L seniors wanting larger homes with more land. Properties here tend to be older but well-sized, with good outdoor space. The distance from campus means a car is a must, but the value and the quiet environment are major draws. Several houses have been popular multi-year senior rentals.',
+    locations: [
+      { name: '30 Greenhouse Rd', type: 'House' },
+      { name: '215 Greenhouse Rd', type: 'House' },
+      { name: '282 Greenhouse Rd', type: 'House — Popular Senior Rental' },
+      { name: '379 Greenhouse Rd', type: 'House' },
+      { name: '424 Greenhouse Rd', type: 'House — Popular Senior Rental' },
+      { name: '492 Greenhouse Rd', type: 'House (5 bed / 4 bath)' },
+      { name: '571 Greenhouse Rd', type: 'House' },
+      { name: '659 Greenhouse Rd', type: 'House (4 bed / 2 bath)' },
+      { name: '664 Greenhouse Rd (County Seat)', type: 'House — Popular Senior Rental' },
+    ],
+  },
+  {
+    id: 'otherhouses',
+    name: 'Other Senior Houses',
+    color: '#e65100',
+    desc: 'Standalone named senior houses not in a defined neighborhood. Includes Hooterville, Hogback, Laundryland, Chocolate City, and more.',
+    aiSummary: 'These are well-known W&L senior houses that sit outside the main neighborhood clusters. Each has its own character and tradition. Addresses for many are not yet confirmed — if you live at one of these, be the first to add a review and pin the location.',
+    locations: [
+      { name: '9 King Rail Ln (White Castle)', type: 'House — Popular Senior Rental' },
+      { name: '15 King Rail Ln (Dixie)', type: 'House — Popular Senior Rental' },
+      { name: '26 King Rail Ln', type: 'House — Popular Senior Rental' },
+      { name: 'Hooterville', type: 'House — Popular Senior Rental (Address TBD)' },
+      { name: 'Hogback', type: 'House — Popular Senior Rental (Address TBD)' },
+      { name: 'Laundryland', type: 'House — Popular Senior Rental (Address TBD)' },
+      { name: 'Chocolate City', type: 'House — Popular Senior Rental (Address TBD)' },
+      { name: 'Watergate', type: 'House — Senior Rental (Randolph St area)' },
+    ],
+  },
+];
+
+// Reviews start empty — populated by real users
+// ════════════════════════════════════════════
+// SUPABASE
+// ════════════════════════════════════════════
+const SUPA_URL = 'https://ipwvkiichaatkdsyhqyq.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlwd3ZraWljaGFhdGtkc3locXlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NzYzNTMsImV4cCI6MjA4OTI1MjM1M30.T2Vr7a_Lhqekfz8ti2pvvcKM4VGJbjEtZeUdMNnF0eY';
+let supabase = null;
+
+function initSupabase(){
+  return new Promise((resolve) => {
+    if(supabase){ resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+    s.onload = () => {
+      try { supabase = window.supabase.createClient(SUPA_URL, SUPA_KEY); } catch(e){ console.warn('Supabase init failed:', e); }
+      resolve();
+    };
+    s.onerror = () => { console.warn('Supabase CDN failed to load'); resolve(); };
+    document.head.appendChild(s);
+  });
+}
+
+// In-memory cache of reviews loaded from Supabase: { "nbhdId/locName": [...] }
+let _reviewCache = {};
+let _cacheLoaded = false; // true once initial full load completes
+
+async function loadAllReviews(){
+  await initSupabase();
+  if(!supabase) return;
+  const { data, error } = await supabase.from('reviews').select('*').order('created_at', { ascending: false });
+  if(error){ console.error('Supabase load error:', error); return; }
+  _reviewCache = {};
+  (data || []).forEach(r => {
+    const key = `${r.neighborhood_id}/${r.location_name}`;
+    if(!_reviewCache[key]) _reviewCache[key] = [];
+    _reviewCache[key].push(dbRowToReview(r));
+  });
+  _cacheLoaded = true;
+}
+
+function dbRowToReview(r){
+  let tags = [];
+  try { tags = r.tags ? JSON.parse(r.tags) : []; } catch(e){ tags = []; }
+  return {
+    id: r.id,
+    rating: r.rating,
+    landlord: r.landlord_rating || null,
+    safety: r.safety_rating || null,
+    value: r.value_rating || null,
+    q1: r.review_text || '',
+    q2: r.pros || null,
+    q3: r.cons || null,
+    rec: r.reviewer_type || null,
+    tags,
+    year: r.class_year || null,
+    duration: r.lease_duration || null,
+    suitedFor: r.suited_for || null,
+    verified: true,
+    date: r.created_at ? new Date(r.created_at).toLocaleDateString('en-US',{month:'short',year:'numeric'}) : 'Recently',
+    helpful: r.helpful_count || 0,
+    flagged: false,
+    photos: [],
+  };
+}
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let currentNbhd = null;
+let currentLoc  = null;
+let currentFilter = 'all';
+let flagTarget = null;
+
+function locKey(nbhdId, locName){ return `${nbhdId}/${locName}`; }
+
+function getReviews(nbhdId, locName){
+  return _reviewCache[`${nbhdId}/${locName}`] || [];
+}
+
+// ════════════════════════════════════════════
+// ROUTING
+// ════════════════════════════════════════════
+function showPage(id){
+  ['pageHome','pageNeighborhood','pageLocation','pageLandlord'].forEach(p=>{
+    document.getElementById(p).style.display = p===id?'block':'none';
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function goHome(){
+  currentNbhd=null; currentLoc=null;
+  activeNeighborhoodFilter=''; activePriceFilter='';
+  renderHome(); showPage('pageHome');
+  const fn=document.getElementById('filterNeighborhood');
+  const fp=document.getElementById('filterPrice');
+  if(fn) fn.value='';
+  if(fp) fp.value='';
+}
+function goNeighborhood(nbhdId){
+  currentNbhd=NEIGHBORHOODS.find(n=>n.id===nbhdId); currentLoc=null;
+  renderNeighborhood(); showPage('pageNeighborhood');
+}
+async function goLocation(nbhdId, locIdx){
+  currentNbhd=NEIGHBORHOODS.find(n=>n.id===nbhdId);
+  currentLoc=currentNbhd.locations[locIdx];
+  // Refresh reviews for this location from Supabase
+  await initSupabase();
+  if(!supabase){ renderLocation(); showPage('pageLocation'); return; }
+  const { data } = await supabase.from('reviews')
+    .select('*')
+    .eq('neighborhood_id', nbhdId)
+    .eq('location_name', currentLoc.name)
+    .order('created_at', { ascending: false });
+  if(data){
+    const key = locKey(nbhdId, currentLoc.name);
+    _reviewCache[key] = data.map(dbRowToReview);
+  }
+  renderLocation(); showPage('pageLocation');
+}
+window.onpopstate=()=>goHome();
+
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+function avg(arr){ return arr.length ? arr.reduce((s,v)=>s+v,0)/arr.length : null; }
+function avgRating(revs){ return avg(revs.map(r=>r.rating)); }
+function fmtRating(v){ return v===null?'—':v.toFixed(1); }
+
+function heatClass(v){
+  if(v===null) return 'heat-none';
+  if(v>=4) return 'heat-green';
+  if(v>=3) return 'heat-yellow';
+  return 'heat-red';
+}
+function heatLabel(v){
+  if(v===null) return {cls:'none',txt:'New — Unrated'};
+  if(v>=4) return {cls:'green',txt:'Highly Rated'};
+  if(v>=3) return {cls:'yellow',txt:'Mixed Reviews'};
+  return {cls:'red',txt:'Needs Improvement'};
+}
+function ratingColor(s){ return s>=4?'#43a047':s===3?'#fb8c00':'#e53935'; }
+
+function starsHTML(v, cls){
+  if(v===null) return Array(5).fill(`<span class="${cls}">★</span>`).join('');
+  return Array.from({length:5},(_,i)=>{
+    const n=i+1;
+    if(n<=v) return `<span class="${cls} on">★</span>`;
+    if(n-1<v&&v<n){
+      const pct=Math.round((v-(n-1))*100);
+      return `<span style="position:relative;display:inline-block;font-size:inherit"><span class="${cls}" style="position:absolute;overflow:hidden;width:${pct}%;color:var(--star)">★</span><span class="${cls}">★</span></span>`;
+    }
+    return `<span class="${cls}">★</span>`;
+  }).join('');
+}
+
+function nbhdAvg(n){
+  const all = n.locations.flatMap(l=>getReviews(n.id,l.name));
+  return avgRating(all);
+}
+function nbhdTotReviews(n){
+  return n.locations.reduce((s,l)=>s+getReviews(n.id,l.name).length,0);
+}
+function nbhdSubAvg(n, field){
+  const vals = n.locations.flatMap(l=>getReviews(n.id,l.name)).map(r=>r[field]).filter(Boolean);
+  return avg(vals);
+}
+
+// ════════════════════════════════════════════
+// HOME
+// ════════════════════════════════════════════
+// "Best for" tags per neighborhood
+const BESTFOR = {
+  downtown:   ['student','alumni','shortterm'],
+  northlex:   ['student','family'],
+  southlex:   ['student'],
+  jordans:    ['alumni','family','shortterm'],
+  campusedge: ['student'],
+  windfall:    ['student'],
+  kappahill:   ['student','alumni','shortterm'],
+  furrsmill:   ['student','alumni','shortterm'],
+  greenhouse:  ['student','alumni','shortterm'],
+  otherhouses: ['student','alumni'],
+};
+const BESTFOR_LABELS = { student:'Students', alumni:'Alumni', family:'Families', shortterm:'Short-Term' };
+const BESTFOR_CLS    = { student:'student',  alumni:'alumni', family:'family',   shortterm:'shortterm' };
+
+function bestForHTML(nbhdId){
+  const tags = BESTFOR[nbhdId] || [];
+  if(!tags.length) return '';
+  return '<div class="bestfor-row">'+tags.map(t=>`<span class="bestfor-badge ${BESTFOR_CLS[t]}">Best for: ${BESTFOR_LABELS[t]}</span>`).join('')+'</div>';
+}
+
+function renderHome(){
+  // Update hero stats dynamically
+  const allRevs = NEIGHBORHOODS.flatMap(n=>n.locations.flatMap(l=>l.reviews||[]));
+  const el_total = document.getElementById('statTotal');
+  const el_nbhds = document.getElementById('statNeighborhoods');
+  if(el_total) el_total.textContent = allRevs.length || '—';
+  if(el_nbhds) el_nbhds.textContent = NEIGHBORHOODS.length;
+
+  const grid = document.getElementById('nbhdGrid');
+
+  if(activeSection === 'shortterm'){
+    // Show short-term cards
+    const stNbhds = NEIGHBORHOODS.filter(n=> BESTFOR[n.id] && BESTFOR[n.id].includes('shortterm'));
+    grid.innerHTML = `<div class="shortterm-grid" style="grid-column:1/-1">${
+      stNbhds.map(n=>{
+        const st = SHORTTERM_PROPS[n.id] || {};
+        return `<div class="shortterm-card" onclick="goNeighborhood('${n.id}')">
+          <div class="shortterm-card-body">
+            <div class="shortterm-card-top">
+              <div class="shortterm-card-name">${n.name}</div>
+              <span class="shortterm-duration">1–3 month stays</span>
+            </div>
+            <div class="shortterm-card-desc">${n.desc}</div>
+            <div class="shortterm-features">${(st.features||[]).map(f=>`<span class="shortterm-feat">${f}</span>`).join('')}</div>
+            <div class="shortterm-footer">
+              <span class="shortterm-price">${st.price||'Varies'} <span>/ mo</span></span>
+              <span style="font-size:.75rem;color:var(--blue);font-weight:600">View properties →</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('')
+    }</div>`;
+    return;
+  }
+
+  // Default: all neighborhoods or student filter
+  let nbhds = NEIGHBORHOODS;
+  if(activeSection === 'student') nbhds = NEIGHBORHOODS.filter(n=> BESTFOR[n.id] && BESTFOR[n.id].includes('student'));
+
+  grid.innerHTML = nbhds.map(n=>{
+    const a = nbhdAvg(n);
+    const tot = nbhdTotReviews(n);
+    const hl = heatLabel(a);
+    const aiSnip = n.aiSummary.split('.')[0]+'.';
+    return `<div class="nbhd-card ${heatClass(a)}" data-nbhd="${n.id}" onclick="goNeighborhood('${n.id}')">
+      <div class="nbhd-card-body">
+        <div class="nbhd-card-top">
+          <div class="nbhd-card-name">${n.name}</div>
+          <span class="heat-badge ${hl.cls}">${hl.txt}</span>
+        </div>
+        <div class="nbhd-card-desc">${n.desc}</div>
+        <div class="nbhd-card-ai">${aiSnip}</div>
+        <div class="nbhd-card-meta">
+          <div class="nbhd-rating">
+            ${a!==null
+              ?`<span class="nbhd-avg" style="color:${ratingColor(a)}">${fmtRating(a)}</span>
+                <div class="mini-stars">${starsHTML(a,'ms')}</div>`
+              :`<span class="nbhd-avg no-data" style="color:var(--blue);font-weight:700;font-size:.78rem">✏️ Be the first to review!</span>`}
+          </div>
+          <span class="nbhd-reviews">${tot>0?tot+' review'+(tot!==1?'s':''):'Click to add a review'}</span>
+        </div>
+        ${bestForHTML(n.id)}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Apply price opacity filter if active
+  if(activePriceFilter){
+    document.querySelectorAll('.nbhd-card').forEach(card=>{
+      const id = card.getAttribute('data-nbhd');
+      const range = PRICE_RANGES[id];
+      const hasMatch = range && range[activePriceFilter] && range[activePriceFilter].length>0;
+      card.style.opacity = hasMatch?'1':'0.4';
+    });
+  }
+}
+
+// ════════════════════════════════════════════
+// NEIGHBORHOOD
+// ════════════════════════════════════════════
+function renderNeighborhood(){
+  const n=currentNbhd;
+  const a=nbhdAvg(n); const tot=nbhdTotReviews(n);
+  const hl=heatLabel(a);
+
+  document.getElementById('nbhdBreadcrumb').innerHTML=
+    `<span class="bc-link" onclick="goHome()">Home</span><span class="bc-sep">›</span><span>${n.name}</span>`;
+
+  document.getElementById('nbhdHero').innerHTML=`
+    <div class="nbhd-hero" style="background:linear-gradient(135deg,${n.color},${darken(n.color,.25)})">
+      <h1>${n.name}</h1>
+      <p>${n.desc}</p>
+      <div class="nbhd-hero-stats">
+        <div><strong>${fmtRating(a)}</strong>avg rating</div>
+        <div><strong>${tot}</strong>reviews</div>
+        <div><strong>${n.locations.length}</strong>properties</div>
+      </div>
+    </div>`;
+
+  // AI Summary
+  const landlordA=nbhdSubAvg(n,'landlord'); const safetyA=nbhdSubAvg(n,'safety'); const valueA=nbhdSubAvg(n,'value');
+  document.getElementById('aiSummarySection').innerHTML=`
+    <div class="ai-summary-box">
+      <div class="ai-summary-label"><div class="ai-dot"></div>AI Neighborhood Summary</div>
+      <div class="ai-summary-text">${n.aiSummary}</div>
+      ${tot>0?`<div class="cat-scores">
+        <div class="cat-score"><span class="cat-score-num">${landlordA?landlordA.toFixed(1):'—'}</span><span class="cat-score-lbl">Landlord</span></div>
+        <div class="cat-score"><span class="cat-score-num">${safetyA?safetyA.toFixed(1):'—'}</span><span class="cat-score-lbl">Safety</span></div>
+        <div class="cat-score"><span class="cat-score-num">${valueA?valueA.toFixed(1):'—'}</span><span class="cat-score-lbl">Value</span></div>
+        <div class="cat-score"><span class="cat-score-num">${tot}</span><span class="cat-score-lbl">Reviews</span></div>
+      </div>`:''}
+    </div>`;
+
+  document.getElementById('locSectionLabel').textContent=`${n.name} — Properties`;
+
+  const grid=document.getElementById('locGrid');
+  grid.innerHTML=n.locations.map((loc,i)=>{
+    const revs=getReviews(n.id,loc.name);
+    const a=avgRating(revs);
+    const tags=[...new Set(revs.flatMap(r=>r.tags||[]))].slice(0,3);
+    return `<div class="loc-card" style="border-left-color:${n.color}" onclick="goLocation('${n.id}',${i})">
+      <div class="loc-card-name">${loc.name}</div>
+      <div style="font-size:.72rem;color:var(--g400);margin-bottom:.3rem">${loc.type}</div>
+      <div class="loc-rating">
+        <span class="loc-avg ${a===null?'no-data':''}" style="${a!==null?`color:${ratingColor(a)}`:''}">
+          ${fmtRating(a)}</span>
+        <div class="loc-stars">${starsHTML(a,'ls')}</div>
+        <span class="loc-rev-count">${revs.length} review${revs.length!==1?'s':''}</span>
+      </div>
+      ${tags.length?`<div class="loc-tags">${tags.map(t=>`<span class="loc-tag">${t}</span>`).join('')}</div>`:''}
+      ${!revs.length?'<span class="loc-no-reviews">Be the first to review</span>':''}
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+// LOCATION
+// ════════════════════════════════════════════
+function renderLocation(){
+  const n=currentNbhd; const loc=currentLoc;
+  const revs=getReviews(n.id,loc.name);
+  const a=avgRating(revs);
+  const landlordA=avg(revs.map(r=>r.landlord).filter(Boolean));
+  const safetyA=avg(revs.map(r=>r.safety).filter(Boolean));
+  const valueA=avg(revs.map(r=>r.value).filter(Boolean));
+
+  document.getElementById('locBreadcrumb').innerHTML=
+    `<span class="bc-link" onclick="goHome()">Home</span><span class="bc-sep">›</span>
+     <span class="bc-link" onclick="goNeighborhood('${n.id}')">${n.name}</span>
+     <span class="bc-sep">›</span><span>${loc.name}</span>`;
+
+  document.getElementById('locHero').innerHTML=`
+    <div class="loc-hero" style="background:linear-gradient(135deg,${n.color},${darken(n.color,.25)})">
+      <div class="loc-hero-type">${loc.type} · ${n.name}</div>
+      <div class="loc-hero-name">${loc.name}</div>
+      <div class="loc-hero-rating">
+        <div class="lhr-big">${fmtRating(a)}</div>
+        <div class="lhr-right">
+          <div class="lhr-stars">${starsHTML(a,'lhr-star')}</div>
+          <div class="lhr-count">${revs.length} review${revs.length!==1?'s':''}</div>
+          ${!revs.length?'<span class="lhr-norev">No reviews yet — be first!</span>':''}
+        </div>
+      </div>
+      ${revs.length?`<div class="sub-scores">
+        <div class="sub-score"><span class="sub-score-num">${landlordA?landlordA.toFixed(1):'—'}</span><span class="sub-score-lbl">Landlord</span></div>
+        <div class="sub-score"><span class="sub-score-num">${safetyA?safetyA.toFixed(1):'—'}</span><span class="sub-score-lbl">Safety</span></div>
+        <div class="sub-score"><span class="sub-score-num">${valueA?valueA.toFixed(1):'—'}</span><span class="sub-score-lbl">Value</span></div>
+      </div>`:''}
+    </div>`;
+
+  // Rating breakdown
+  const bd=document.getElementById('ratingBreakdown');
+  if(revs.length){
+    bd.style.display='block';
+    bd.innerHTML='<h4>Rating Breakdown</h4>'+
+      [5,4,3,2,1].map(s=>{
+        const c=revs.filter(r=>r.rating===s).length;
+        const pct=Math.round(c/revs.length*100);
+        return `<div class="rbd-row">
+          <span class="rbd-lbl">${s}★</span>
+          <div class="rbd-bar-wrap"><div class="rbd-bar" style="width:${pct}%;background:${ratingColor(s)}"></div></div>
+          <span class="rbd-count">${c}</span>
+        </div>`;
+      }).join('');
+  } else { bd.style.display='none'; }
+
+  // Reset form
+  document.querySelectorAll('input[name="rating"],input[name="r_landlord"],input[name="r_safety"],input[name="r_value"]').forEach(r=>r.checked=false);
+  ['q1Text','q2Text','q3Text'].forEach(id=>document.getElementById(id).value='');
+  ['q1Count','q2Count','q3Count'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('recommendSelect').value='';
+  document.getElementById('suitedForSelect').value='';
+  document.getElementById('classYear').value='';
+  document.getElementById('verifyCheck').checked=false;
+  document.querySelectorAll('.tag-opt').forEach(t=>t.classList.remove('selected'));
+  hideErrors();
+
+  document.getElementById('reviewsHeading').textContent=
+    revs.length?`${revs.length} Review${revs.length!==1?'s':''}`:'Reviews';
+
+  renderReviewsList();
+}
+
+function renderReviewsList(){
+  const n=currentNbhd; const loc=currentLoc;
+  let revs=getReviews(n.id,loc.name);
+  if(currentFilter==='verified') revs=revs.filter(r=>r.verified);
+
+  const el=document.getElementById('reviewsList');
+  if(!revs.length){
+    el.innerHTML=`<div class="no-reviews-state">
+      <div class="nr-icon">💬</div>
+      <p>${currentFilter==='verified'?'No verified reviews yet.':'No reviews yet for this property.<br>Be the first to share your experience!'}</p>
+    </div>`;
+    return;
+  }
+
+  const sorted=[...revs].sort((a,b)=>b.helpful-(a.helpful||0));
+  el.innerHTML=sorted.map((r,i)=>`
+    <div class="rv-card" id="rv_${i}">
+      <div class="rv-card-top">
+        <div class="rv-rating">
+          <div class="rv-stars">${starsHTML(r.rating,'rvs')}</div>
+          <span class="rv-score">${r.rating}.0</span>
+        </div>
+        <div class="rv-badges">
+          ${r.verified?'<span class="verified-badge">✓ Verified Resident</span>':''}
+          <span class="rv-meta">${r.date||'Recently'}</span>
+        </div>
+      </div>
+      ${(r.landlord||r.safety||r.value)?`
+      <div class="rv-sub-scores">
+        ${r.landlord?`<span class="rv-sub">Landlord: <span class="rv-sub-num">${r.landlord}/5</span></span>`:''}
+        ${r.safety?`<span class="rv-sub">Safety: <span class="rv-sub-num">${r.safety}/5</span></span>`:''}
+        ${r.value?`<span class="rv-sub">Value: <span class="rv-sub-num">${r.value}/5</span></span>`:''}
+      </div>`:''}
+      <div class="rv-prompts">
+        ${r.q1?`<div class="rv-prompt"><div class="rv-prompt-q">Property</div><div class="rv-prompt-a">${r.q1}</div></div>`:''}
+        ${r.q2?`<div class="rv-prompt"><div class="rv-prompt-q">Landlord</div><div class="rv-prompt-a">${r.q2}</div></div>`:''}
+        ${r.q3?`<div class="rv-prompt"><div class="rv-prompt-q">Area</div><div class="rv-prompt-a">${r.q3}</div></div>`:''}
+        ${r.rec?`<div class="rv-prompt"><div class="rv-prompt-q">Recommend?</div><div class="rv-prompt-a">${{yes:'Yes — I would recommend this to a first-time renter.',maybe:'Maybe — with some caveats.',no:'No — I would not recommend this.'}[r.rec]||''}</div></div>`:''}
+      </div>
+      ${r.tags&&r.tags.length?`<div class="rv-tags">${r.tags.map(t=>`<span class="rv-tag">${t}</span>`).join('')}</div>`:''}
+      ${r.photos&&r.photos.length?photosHTML(r.photos):''}
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.4rem">
+        ${r.year?`<span class="${r.year.includes('Alum')||r.year.includes('Parent')||r.year.includes('Visitor')||r.year.includes('Faculty')?'renter-type-badge':'rv-year'}" style="display:inline-block">${r.year}</span>`:''}
+        ${r.duration?`<span class="duration-badge">${r.duration}</span>`:''}
+        ${{student:'<span class="bestfor-badge student">Best for: Students</span>',alumni:'<span class="bestfor-badge alumni">Best for: Alumni</span>',family:'<span class="bestfor-badge family">Best for: Families</span>',any:'<span class="bestfor-badge" style="background:var(--g100);color:var(--g600)">Good for all renters</span>'}[r.suitedFor]||''}
+      </div>
+      <div class="rv-actions">
+        <button class="helpful-btn ${r._helpfulClicked?'active':''}" onclick="markHelpful(${i},this)">
+          👍 Helpful (${r.helpful||0})
+        </button>
+        <button class="flag-btn ${r.flagged?'flagged':''}" onclick="openFlagModal(${i})">
+          ${r.flagged?'🚩 Flagged':'⚑ Flag'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setFilter(f, btn){
+  currentFilter=f;
+  document.querySelectorAll('.rl-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReviewsList();
+}
+
+// ════════════════════════════════════════════
+// HELPFUL / FLAG
+// ════════════════════════════════════════════
+function markHelpful(i, btn){
+  const n=currentNbhd; const loc=currentLoc;
+  let revs=getReviews(n.id,loc.name);
+  const sorted=[...revs].sort((a,b)=>b.helpful-(a.helpful||0));
+  const r=sorted[i];
+  if(r._helpfulClicked){ showToast('Already marked as helpful','info'); return; }
+  r.helpful=(r.helpful||0)+1; r._helpfulClicked=true;
+  btn.textContent=`👍 Helpful (${r.helpful})`;
+  btn.classList.add('active');
+}
+
+let flagIndex=null;
+function openFlagModal(i){
+  flagIndex=i;
+  document.getElementById('flagModal').classList.add('show');
+  document.querySelectorAll('input[name="flagReason"]').forEach(r=>r.checked=false);
+}
+function closeFlagModal(){ document.getElementById('flagModal').classList.remove('show'); flagIndex=null; }
+function submitFlag(){
+  const reason=document.querySelector('input[name="flagReason"]:checked');
+  if(!reason){ showToast('Please select a reason','warn'); return; }
+  const n=currentNbhd; const loc=currentLoc;
+  let revs=getReviews(n.id,loc.name);
+  const sorted=[...revs].sort((a,b)=>b.helpful-(a.helpful||0));
+  if(flagIndex!==null && sorted[flagIndex]){ sorted[flagIndex].flagged=true; }
+  closeFlagModal();
+  renderReviewsList();
+  showToast('Review flagged — our moderators will review it.','info');
+}
+
+// ════════════════════════════════════════════
+// SUBMIT REVIEW
+// ════════════════════════════════════════════
+async function submitReview(){
+  const verify=document.getElementById('verifyCheck').checked;
+  const selStar=document.querySelector('input[name="rating"]:checked');
+  const q1=document.getElementById('q1Text').value.trim();
+  const rec=document.getElementById('recommendSelect').value;
+  let valid=true;
+
+  hideErrors();
+
+  if(!verify){ document.getElementById('verifyError').classList.add('show'); valid=false; }
+  if(!selStar){ document.getElementById('starError').classList.add('show'); valid=false; }
+  if(q1.length<20){
+    document.getElementById('q1Text').classList.add('field-error');
+    document.getElementById('textError').style.display='block';
+    valid=false;
+  }
+  if(!rec){ document.getElementById('recError').classList.add('show'); valid=false; }
+  if(!valid){ return; }
+
+  const landlordStar=document.querySelector('input[name="r_landlord"]:checked');
+  const safetyStar=document.querySelector('input[name="r_safety"]:checked');
+  const valueStar=document.querySelector('input[name="r_value"]:checked');
+  const tags=[...document.querySelectorAll('.tag-opt.selected')].map(t=>t.textContent);
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting…';
+
+  await initSupabase();
+  const row = {
+    neighborhood_id:  currentNbhd.id,
+    location_name:    currentLoc.name,
+    rating:           parseInt(selStar.value),
+    landlord_rating:  landlordStar ? parseInt(landlordStar.value) : null,
+    safety_rating:    safetyStar  ? parseInt(safetyStar.value)  : null,
+    value_rating:     valueStar   ? parseInt(valueStar.value)   : null,
+    review_text:      q1,
+    pros:             document.getElementById('q2Text').value.trim() || null,
+    cons:             document.getElementById('q3Text').value.trim() || null,
+    reviewer_type:    rec,
+    tags:             JSON.stringify(tags),
+    class_year:       document.getElementById('classYear').value || null,
+    lease_duration:   document.getElementById('rentalDuration').value || null,
+    suited_for:       document.getElementById('suitedForSelect').value || null,
+    rent_range:       null,
+    helpful_count:    0,
+  };
+
+  const { data, error } = await supabase.from('reviews').insert([row]).select().single();
+
+  btn.disabled = false;
+  btn.textContent = 'Submit Anonymous Review →';
+
+  if(error){
+    console.error('Supabase submit error:', error);
+    showToast('Something went wrong. Please try again.', 'error');
+    return;
+  }
+
+  // Add to local cache immediately so it shows without a page reload
+  const key = locKey(currentNbhd.id, currentLoc.name);
+  if(!_reviewCache[key]) _reviewCache[key] = [];
+  _reviewCache[key].unshift(dbRowToReview(data));
+
+  clearPhotos();
+  renderLocation();
+  refreshUserPins();
+  showToast('Review posted! Thanks for helping future renters.', 'success');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function updateVerify(){
+  if(document.getElementById('verifyCheck').checked){
+    document.getElementById('verifyError').classList.remove('show');
+  }
+}
+
+function hideErrors(){
+  ['starError','verifyError','recError'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById('q1Text').classList.remove('field-error');
+  document.getElementById('textError').style.display='none';
+}
+
+function updateChar(el, countId){
+  document.getElementById(countId).textContent=el.value.length;
+  if(el.id==='q1Text'&&el.value.length>=20){
+    el.classList.remove('field-error');
+    document.getElementById('textError').style.display='none';
+  }
+}
+
+function toggleTag(el){ el.classList.toggle('selected'); }
+
+// ════════════════════════════════════════════
+// HOW IT WORKS MODAL (reuse flag modal container)
+// ════════════════════════════════════════════
+function showHowItWorks(){
+  const overlay=document.getElementById('flagModal');
+  overlay.querySelector('.modal').innerHTML=`
+    <h3>How Rate My Apartments Works</h3>
+    <p style="margin-bottom:.75rem">Rate My Apartments helps first-time off-campus renters at W&L find honest, trustworthy housing reviews.</p>
+    <ol style="font-size:.875rem;color:var(--g600);padding-left:1.2rem;line-height:1.7">
+      <li><strong>Browse</strong> neighborhoods using the heat map</li>
+      <li><strong>Read</strong> structured reviews with sub-ratings</li>
+      <li><strong>Verify</strong> you lived there before reviewing</li>
+      <li><strong>Share</strong> your honest experience to help others</li>
+      <li><strong>Flag</strong> reviews that seem inaccurate or misleading</li>
+    </ol>
+    <p style="font-size:.78rem;color:var(--g400);margin-top:.85rem">All reviews are anonymous. Verification helps ensure reviews come from actual residents.</p>
+    <div class="modal-actions" style="margin-top:1.1rem">
+      <button class="modal-submit" onclick="closeFlagModal()">Got it</button>
+    </div>`;
+  overlay.classList.add('show');
+}
+
+// ════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════
+function showToast(msg, type='success'){
+  const t=document.getElementById('toast');
+  t.style.background=type==='success'?'#1b7a3a':type==='warn'?'#e65100':'#1565c0';
+  t.textContent=(type==='success'?'✅ ':type==='warn'?'⚠️ ':'ℹ️ ')+msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ════════════════════════════════════════════
+// UTIL
+// ════════════════════════════════════════════
+function darken(hex,amount){
+  let c=hex.replace('#','');
+  if(c.length===3) c=c.split('').map(x=>x+x).join('');
+  const num=parseInt(c,16);
+  const r=Math.max(0,Math.min(255,((num>>16)&0xff)-Math.round(255*amount)));
+  const g=Math.max(0,Math.min(255,((num>>8)&0xff)-Math.round(255*amount)));
+  const b=Math.max(0,Math.min(255,(num&0xff)-Math.round(255*amount)));
+  return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+// ════════════════════════════════════════════
+// PHOTO UPLOAD
+// ════════════════════════════════════════════
+let pendingPhotos = []; // { dataUrl, name, status: 'pending'|'approved'|'flagged' }
+let lightboxPhotoIndex = null;
+// Global moderation queue (all photos across all reviews)
+const photoModerationQueue = [];
+
+function handlePhotoSelect(input){
+  const files = Array.from(input.files);
+  const remaining = 4 - pendingPhotos.length;
+  if(!remaining){ showToast('Maximum 4 photos per review.','warn'); return; }
+  files.slice(0, remaining).forEach(file=>{
+    if(file.size > 10 * 1024 * 1024){ showToast(`${file.name} is over 10MB — skipped.`,'warn'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      pendingPhotos.push({ dataUrl: e.target.result, name: file.name, status: 'pending' });
+      renderPhotoPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function renderPhotoPreviews(){
+  const grid = document.getElementById('photoPreviewGrid');
+  grid.innerHTML = pendingPhotos.map((p,i)=>`
+    <div class="photo-preview">
+      <img src="${p.dataUrl}" alt="preview"/>
+      <button class="photo-preview-remove" onclick="removePhoto(${i})">✕</button>
+      <div class="photo-pending-badge">Pending review</div>
+    </div>`).join('');
+}
+
+function removePhoto(i){
+  pendingPhotos.splice(i,1);
+  renderPhotoPreviews();
+}
+
+function clearPhotos(){
+  pendingPhotos = [];
+  renderPhotoPreviews();
+}
+
+// Render photos on a review card
+function photosHTML(photos){
+  if(!photos || !photos.length) return '';
+  return `<div class="rv-photos">${photos.map((p,i)=>`
+    <div class="rv-photo" onclick="openLightbox(${i}, this)">
+      <img src="${p.dataUrl}" alt="Property photo"/>
+      <div class="rv-photo-status ${p.status}">${p.status}</div>
+    </div>`).join('')}</div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem">
+    ${photos.map((p,i)=>`<button class="flag-photo-btn" onclick="flagPhoto(${i}, this)">⚑ Flag photo ${i+1}</button>`).join('')}
+  </div>`;
+}
+
+// Lightbox
+function openLightbox(idx, cardEl){
+  const imgs = cardEl.closest('.rv-card').querySelectorAll('.rv-photo img');
+  const statuses = cardEl.closest('.rv-card').querySelectorAll('.rv-photo-status');
+  lightboxPhotoIndex = { el: cardEl.closest('.rv-card'), idx };
+  document.getElementById('lightboxImg').src = imgs[idx].src;
+  document.getElementById('lightboxCaption').textContent =
+    `Photo ${idx+1} · Status: ${statuses[idx]?.textContent || 'pending'}`;
+  document.getElementById('lightbox').classList.add('show');
+}
+
+function closeLightbox(e){
+  if(!e || e.target === document.getElementById('lightbox') || e.type==='click' && !e.target.closest('img,.lightbox-actions')){
+    document.getElementById('lightbox').classList.remove('show');
+    lightboxPhotoIndex = null;
+  }
+}
+
+function flagLightboxPhoto(){
+  document.getElementById('lightbox').classList.remove('show');
+  showToast('Photo flagged for moderator review. Thank you.','info');
+  photoModerationQueue.push({ flaggedAt: new Date().toLocaleTimeString() });
+}
+
+function flagPhoto(idx, btn){
+  btn.textContent = '🚩 Flagged';
+  btn.style.color = '#c62828';
+  btn.disabled = true;
+  showToast('Photo flagged for moderator review.','info');
+}
+
+// ════════════════════════════════════════════
+// AGE GATE
+// ════════════════════════════════════════════
+function ageGateContinue(mode){
+  const age   = document.getElementById('ageCheck').checked;
+  const terms = document.getElementById('termsCheck').checked;
+  const err   = document.getElementById('ageGateErr');
+  if(!age || !terms){ err.classList.add('show'); return; }
+  err.classList.remove('show');
+  sessionStorage.setItem('lexrent_verified','1');
+  document.getElementById('ageGate').style.display='none';
+  if(mode==='wl'){
+    showToast('Signed in as W&L Student (prototype demo).','success');
+  } else if(mode==='account'){
+    showToast('Account sign-in coming in full version — continuing as verified user.','info');
+  } else {
+    showToast('Browsing as guest — sign in to leave reviews.','info');
+  }
+}
+
+function openLandlordFromGate(){
+  const age   = document.getElementById('ageCheck').checked;
+  const terms = document.getElementById('termsCheck').checked;
+  if(!age || !terms){ document.getElementById('ageGateErr').classList.add('show'); return; }
+  sessionStorage.setItem('lexrent_verified','1');
+  document.getElementById('ageGate').style.display='none';
+  openLandlordModal();
+}
+
+// ════════════════════════════════════════════
+// SEARCH + ADDRESS LOOKUP
+// ════════════════════════════════════════════
+let _searchTimer = null;
+let _searchResults = []; // single source of truth for dropdown results
+let _pendingAddress = { label:'', lat:null, lng:null };
+let _mapHighlightMarker = null;
+
+function onSearch(q){
+  const drop = document.getElementById('searchDropdown');
+  const raw = q.trim();
+  if(!raw){ drop.classList.remove('show'); _searchResults=[]; return; }
+  const ql = raw.toLowerCase();
+
+  // 1. Local matches instantly
+  const local = [];
+  NEIGHBORHOODS.forEach(n=>{
+    if(n.name.toLowerCase().includes(ql) || n.desc.toLowerCase().includes(ql))
+      local.push({ type:'neighborhood', label:n.name, sub:'Neighborhood · '+n.locations.length+' properties', nbhdId:n.id, locIdx:null, lat:null, lng:null });
+    n.locations.forEach((loc,i)=>{
+      if(loc.name.toLowerCase().includes(ql) || loc.type.toLowerCase().includes(ql))
+        local.push({ type:'property', label:loc.name, sub:loc.type+' · '+n.name, nbhdId:n.id, locIdx:i, lat:null, lng:null });
+    });
+  });
+
+  _searchResults = local;
+  renderSearchDrop(raw, true);
+
+  // 2. Geocode after short pause
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(()=>geocodeAddress(raw), 500);
+}
+
+function renderSearchDrop(raw, loading){
+  const drop = document.getElementById('searchDropdown');
+  const results = _searchResults;
+
+  let html = results.slice(0,6).map((_,i)=>{
+    const r = results[i];
+    const icon = r.type==='neighborhood'?'🏘️': r.type==='address'?'📍':'🏠';
+    return `<div class="search-result" onmousedown="pickResult(${i})">
+      <span class="search-result-icon">${icon}</span>
+      <div>
+        <div class="search-result-main">${r.label}</div>
+        <div class="search-result-sub">${r.sub}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  if(loading && results.length===0){
+    html += `<div class="search-no-results" style="font-style:italic;color:var(--g400)">Searching addresses in Lexington, VA…</div>`;
+  } else if(!loading && results.length===0){
+    // Manual add option
+    _searchResults.push({ type:'add', label:'Add "'+raw+'" as new address', sub:'Not listed yet — click to add it and leave a review', nbhdId:null, locIdx:null, lat:null, lng:null, rawLabel:raw });
+    const i = _searchResults.length-1;
+    html += `<div class="search-result" onmousedown="pickResult(${i})">
+      <span class="search-result-icon">➕</span>
+      <div>
+        <div class="search-result-main" style="color:var(--blue)">Add "${raw}" as new address</div>
+        <div class="search-result-sub">Not listed yet — click to add and leave a review</div>
+      </div>
+    </div>`;
+  }
+
+  // "Add this address" shortcut when query looks like a street address
+  if(results.length>0 && looksLikeAddress(raw)){
+    const addIdx = _searchResults.length;
+    _searchResults.push({ type:'add', label:'Add "'+raw+'" as new address', sub:'Not listed? Add it so others can review it too', nbhdId:null, locIdx:null, lat:null, lng:null, rawLabel:raw });
+    html += `<div class="search-result" style="border-top:1px solid var(--g200)" onmousedown="pickResult(${addIdx})">
+      <span class="search-result-icon">➕</span>
+      <div>
+        <div class="search-result-main" style="color:var(--blue)">Add "${raw}" as new address</div>
+        <div class="search-result-sub">Not listed? Add it so others can review it too</div>
+      </div>
+    </div>`;
+  }
+
+  drop.innerHTML = html;
+  drop.classList.add('show');
+}
+
+function looksLikeAddress(q){
+  return /\d/.test(q) || /\b(rd|road|st|street|ave|avenue|ln|lane|dr|drive|blvd|way|hill|ct|court|mill|alone)\b/i.test(q);
+}
+
+async function geocodeAddress(q){
+  try{
+    // Rockbridge County bounding box (covers Lexington city + all county addresses like Winding Way, Furrs Mill, Sandbridge, King Rail etc.)
+    const viewbox = '-79.6200,37.6900,-79.2800,37.9200';
+    const base = 'https://nominatim.openstreetmap.org/search';
+    const headers = { 'Accept-Language':'en', 'User-Agent':'RateMyApartments/1.0' };
+
+    // Primary: search with Rockbridge County context + bounded viewbox
+    const url = `${base}?q=${encodeURIComponent(q+', Rockbridge County, VA')}&format=json&limit=5&countrycodes=us&addressdetails=1&viewbox=${viewbox}&bounded=0`;
+    const res = await fetch(url, { headers });
+    const data = await res.json();
+
+    // Fallback: try with just VA + zip if primary returns nothing
+    let extra = [];
+    if(!data.length){
+      const url2 = `${base}?q=${encodeURIComponent(q+', VA 24450')}&format=json&limit=5&countrycodes=us&addressdetails=1&viewbox=${viewbox}&bounded=0`;
+      const res2 = await fetch(url2, { headers });
+      extra = await res2.json();
+    }
+
+    const all = [...data, ...extra];
+    if(!all.length){ renderSearchDrop(q, false); return; }
+
+    // Accept any Virginia result — we're already appending VA context
+    const geoResults = all
+      .filter(d => d.address && d.address.state === 'Virginia')
+      .slice(0,3)
+      .map(d=>{
+        const parts = d.display_name.split(',');
+        const display = parts.slice(0,3).join(',').trim();
+        const lat = parseFloat(d.lat), lng = parseFloat(d.lon);
+
+        // Check if this address matches an existing property
+        const match = findPropertyByAddress(d.display_name);
+        if(match){
+          return { type:'property', label:match.loc.name, sub:match.loc.type+' · '+match.nbhd.name+' · Matched from map', nbhdId:match.nbhd.id, locIdx:match.idx, lat, lng };
+        }
+        return { type:'address', label:display, sub:'Address found — click to go to review page', nbhdId:null, locIdx:null, lat, lng, rawLabel:display };
+      });
+
+    // Merge — replace any existing geo results, keep local matches
+    const local = _searchResults.filter(r=>r.type==='neighborhood'||r.type==='property');
+    _searchResults = [...local, ...geoResults];
+    renderSearchDrop(q, false);
+  } catch(e){
+    renderSearchDrop(q, false);
+  }
+}
+
+function findPropertyByAddress(addressStr){
+  const a = addressStr.toLowerCase();
+  for(const n of NEIGHBORHOODS){
+    for(let i=0;i<n.locations.length;i++){
+      const loc = n.locations[i];
+      if(a.includes(loc.name.toLowerCase())) return { nbhd:n, loc, idx:i };
+    }
+  }
+  return null;
+}
+
+// Called when user clicks a result row
+function pickResult(i){
+  const r = _searchResults[i];
+  if(!r) return;
+  document.getElementById('searchInput').value = '';
+  hideSearchDrop();
+
+  if(r.type==='neighborhood'){
+    goNeighborhood(r.nbhdId);
+
+  } else if(r.type==='property'){
+    goLocation(r.nbhdId, r.locIdx);
+    if(r.lat && r.lng) highlightOnMap(r.lat, r.lng, r.label, null);
+
+  } else if(r.type==='address'){
+    // Geocoded address not in system — auto-add to nearest neighborhood and navigate
+    const label = r.rawLabel || r.label;
+    const lat = r.lat, lng = r.lng;
+    const nbhdId = (lat && lng) ? closestNeighborhood(lat, lng) : NEIGHBORHOODS[0].id;
+    const nbhd = NEIGHBORHOODS.find(n=>n.id===nbhdId);
+    const newLoc = { name: label, type: 'House' };
+    nbhd.locations.push(newLoc);
+    const newIdx = nbhd.locations.length - 1;
+    if(lat && lng){
+      highlightOnMap(lat, lng, label, nbhd.color);
+      saveUserPin(label, lat, lng, nbhdId, label);
+    }
+    showToast('"'+label+'" added to '+nbhd.name+' — leave the first review!', 'success');
+    goLocation(nbhdId, newIdx);
+
+  } else if(r.type==='add'){
+    // Manual add — open the modal so user can confirm type + neighborhood
+    openAddAddressModal(r.rawLabel || r.label, null, null);
+  }
+}
+
+// ════════════════════════════════════════════
+// MAP HIGHLIGHT
+// ════════════════════════════════════════════
+function highlightOnMap(lat, lng, label, color){
+  if(!mapInstance) return;
+  // Remove previous highlight
+  if(_mapHighlightMarker){ mapInstance.removeLayer(_mapHighlightMarker); _mapHighlightMarker=null; }
+
+  const c = color || '#003594';
+  const icon = L.divIcon({
+    className:'',
+    html:`<div style="position:relative;display:flex;flex-direction:column;align-items:center">
+      <div style="background:${c};color:#fff;font-size:.7rem;font-weight:800;padding:4px 10px;border-radius:14px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35);border:2px solid #fff;margin-bottom:4px">${label}</div>
+      <div style="width:14px;height:14px;background:${c};border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px ${c}55;animation:pulse 1.5s infinite"></div>
+    </div>`,
+    iconAnchor:[0, 0],
+  });
+
+  _mapHighlightMarker = L.marker([lat, lng], { icon }).addTo(mapInstance);
+
+  // Pan home page map to the location (only if map is visible)
+  if(document.getElementById('neighborhoodMap').offsetParent !== null){
+    mapInstance.setView([lat, lng], 16, { animate:true });
+  }
+}
+
+// ════════════════════════════════════════════
+// ADD ADDRESS MODAL
+// ════════════════════════════════════════════
+function openAddAddressModal(label, lat, lng){
+  _pendingAddress = { label, lat, lng };
+  const sel = document.getElementById('addAddrNbhd');
+  sel.innerHTML = '<option value="">— Auto-detect from location —</option>' +
+    NEIGHBORHOODS.map(n=>`<option value="${n.id}">${n.name}</option>`).join('');
+  if(lat && lng){ const c=closestNeighborhood(lat,lng); if(c) sel.value=c; }
+  document.getElementById('addAddrText').textContent =
+    `"${label}" isn't listed yet. Add it so you and others can leave reviews.`;
+  document.getElementById('addAddressModal').classList.add('show');
+}
+
+function closeAddressModal(){
+  document.getElementById('addAddressModal').classList.remove('show');
+}
+
+function confirmAddAddress(){
+  const label  = _pendingAddress.label;
+  const lat    = _pendingAddress.lat;
+  const lng    = _pendingAddress.lng;
+  let nbhdId   = document.getElementById('addAddrNbhd').value;
+  const type   = document.getElementById('addAddrType').value;
+
+  if(!nbhdId) nbhdId = (lat&&lng) ? closestNeighborhood(lat,lng) : NEIGHBORHOODS[0].id;
+
+  const nbhd = NEIGHBORHOODS.find(n=>n.id===nbhdId);
+  nbhd.locations.push({ name: label, type });
+  const newIdx = nbhd.locations.length - 1;
+
+  closeAddressModal();
+  document.getElementById('searchInput').value = '';
+  if(lat && lng){
+    highlightOnMap(lat, lng, label, nbhd.color);
+    saveUserPin(label, lat, lng, nbhdId, label);
+  }
+  showToast('"'+label+'" added to '+nbhd.name+'!', 'success');
+  goLocation(nbhdId, newIdx);
+}
+
+// ════════════════════════════════════════════
+// LOCATION REQUESTS
+// ════════════════════════════════════════════
+let _locationRequests = JSON.parse(localStorage.getItem('rma_loc_requests') || '[]');
+
+function submitLocationRequest(){
+  const name = document.getElementById('reqName').value.trim();
+  const address = document.getElementById('reqAddress').value.trim();
+  const area = document.getElementById('reqNeighborhood').value.trim();
+  if(!name){ showToast('Please enter a house name or address.','warn'); return; }
+  const req = { name, address, area, ts: Date.now(), status:'pending' };
+  _locationRequests.unshift(req);
+  localStorage.setItem('rma_loc_requests', JSON.stringify(_locationRequests));
+  document.getElementById('reqName').value = '';
+  document.getElementById('reqAddress').value = '';
+  document.getElementById('reqNeighborhood').value = '';
+  renderRequests();
+  showToast('Request submitted — we\'ll review and add it soon!', 'success');
+}
+
+function renderRequests(){
+  const el = document.getElementById('requestList');
+  if(!el) return;
+  if(!_locationRequests.length){ el.innerHTML=''; return; }
+  el.innerHTML = _locationRequests.slice(0,8).map(r=>`
+    <div class="request-item">
+      <div class="request-item-name">${r.name}${r.address?' — '+r.address:''}${r.area?' ('+r.area+')':''}</div>
+      <span class="request-item-status ${r.status==='added'?'added':''}">${r.status==='added'?'✓ Added':'Pending review'}</span>
+    </div>`).join('');
+}
+
+function closestNeighborhood(lat, lng){
+  let best=null, bestDist=Infinity;
+  for(const [id,c] of Object.entries(NBHD_COORDS)){
+    const d=Math.hypot(lat-c.lat, lng-c.lng);
+    if(d<bestDist){ bestDist=d; best=id; }
+  }
+  return best;
+}
+
+function hideSearchDrop(){
+  document.getElementById('searchDropdown').classList.remove('show');
+}
+
+
+// ════════════════════════════════════════════
+// FILTERS
+// ════════════════════════════════════════════
+let activeNeighborhoodFilter = '';
+let activePriceFilter = '';
+
+const PRICE_RANGES = {
+  downtown:   { low:[], mid:['Main & Randolph','Henry St Duplex'], high:['The Colonnade Apts','Nelson St House'] },
+  northlex:   { low:['Lylburn Downs Area'], mid:['Maple Ave Houses','Ridgeway Apartments'], high:[] },
+  southlex:   { low:['Covington Pike Apts','Old Buena Vista Rd'], mid:['South Main Houses'], high:[] },
+  jordans:    { low:[], mid:["River View Houses"], high:["Jordan's Point Complex"] },
+  campusedge:  { low:[], mid:['Lee Ave Rentals'], high:['University Blvd Apts','Campus View Houses'] },
+  windfall:    { low:['119 Winding Way (Downfall)','Munster','115 Winding Way (Downwind)'], mid:['19 Winding Way (Lower Windfall)','25 Winding Way (Nostril)','45 Winding Way (Kwan)','Rainforest Cafe','Fishbait','Batcave','Amityville'], high:['125 Winding Way (Windfall)','120 Winding Way (Upper Windfall)','135 Winding Way (Pumptown)','342 Winding Way (Graceland)',"Jacob's Ladder"] },
+  kappahill:   { low:['45 Sandbridge Ln','Backside','Doublewide'], mid:['55 Sandbridge Ln','65 Sandbridge Ln','Barns','Midway','Lodell'], high:['70 Sandbridge Ln','72 Sandbridge Ln','Bungalow','Ark'] },
+  furrsmill:   { low:['58 Furrs Mill Rd','108 Furrs Mill Rd','199 Furrs Mill Rd (Poles 1)','207 Furrs Mill Rd (Poles 2)'], mid:['217 Furrs Mill Rd (Poles 3)','227 Furrs Mill Rd (Poles 4)','235 Furrs Mill Rd (Poles 5)','356 Furrs Mill Rd'], high:['245 Furrs Mill Rd (Poles 6)','2 High Meadow Dr','8 High Meadow Dr','11 High Meadow Dr','15 High Meadow Dr'] },
+  greenhouse:  { low:['30 Greenhouse Rd','215 Greenhouse Rd','379 Greenhouse Rd'], mid:['282 Greenhouse Rd','571 Greenhouse Rd','659 Greenhouse Rd'], high:['424 Greenhouse Rd','492 Greenhouse Rd','664 Greenhouse Rd (County Seat)'] },
+  otherhouses: { low:['Laundryland','Chocolate City'], mid:['Watergate','Hooterville','26 King Rail Ln'], high:['Hogback','9 King Rail Ln (White Castle)','15 King Rail Ln (Dixie)'] },
+};
+
+// Short-term / alumni section metadata
+const SHORTTERM_PROPS = {
+  downtown:   { props:['The Colonnade Apts','Nelson St House','Main & Randolph'], price:'$1,200–$2,400/mo', features:['Walkable to Main St','Near campus','Furnished options'] },
+  northlex:   { props:['Maple Ave Houses','Lylburn Downs Area'],                  price:'$900–$1,600/mo',  features:['Quiet neighborhood','Family friendly','Good parking'] },
+  jordans:    { props:["Jordan's Point Complex","River View Houses"],              price:'$1,400–$2,200/mo',features:['Scenic setting','Modern units','Good WiFi'] },
+  windfall:   { props:['125 Winding Way (Windfall)','120 Winding Way (Upper Windfall)','342 Winding Way (Graceland)'], price:'$1,100–$1,800/mo', features:['Near campus','Views','Community feel'] },
+  kappahill:   { props:['70 Sandbridge Ln','72 Sandbridge Ln','Bungalow'],            price:'$500–$900/person', features:['Sandbridge Ln','Strong community','Sign early'] },
+  furrsmill:   { props:['235 Furrs Mill Rd (Poles 5)','245 Furrs Mill Rd (Poles 6)','2 High Meadow Dr'], price:'$800–$1,400/mo', features:['Rural setting','Large properties','Good parking'] },
+  greenhouse:  { props:['492 Greenhouse Rd','424 Greenhouse Rd','282 Greenhouse Rd'],price:'$750–$1,300/mo',  features:['Large lots','Very quiet','Great for groups'] },
+  otherhouses: { props:['9 King Rail Ln (White Castle)','15 King Rail Ln (Dixie)','Hooterville'], price:'Varies', features:['Unique character','Strong traditions','Word of mouth'] },
+};
+
+let activeSection = 'all';
+let activeDurationFilter = '';
+let activeRenterTypeFilter = '';
+
+function setSection(section, btn){
+  activeSection = section;
+  document.querySelectorAll('.section-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const banner = document.getElementById('alumniBanner');
+  if(section==='shortterm'){ banner.style.display='block'; }
+  else { banner.style.display='none'; }
+  renderHome();
+}
+
+function onFilterNeighborhood(val){
+  activeNeighborhoodFilter = val;
+  applyFilters();
+}
+function onFilterPrice(val){
+  activePriceFilter = val;
+  applyFilters();
+}
+function onFilterDuration(val){
+  activeDurationFilter = val;
+  // If selecting short-term, switch to that section view
+  if(val==='shortterm') setSection('shortterm', document.querySelector('.section-tab:nth-child(2)'));
+  applyFilters();
+}
+function onFilterRenterType(val){
+  activeRenterTypeFilter = val;
+  if(val==='alumni') setSection('shortterm', document.querySelector('.section-tab:nth-child(2)'));
+  else if(val==='student') setSection('student', document.querySelector('.section-tab:nth-child(3)'));
+  else setSection('all', document.querySelector('.section-tab:nth-child(1)'));
+}
+
+function applyFilters(){
+  if(activeNeighborhoodFilter){
+    document.getElementById('filterNeighborhood').value = activeNeighborhoodFilter;
+    goNeighborhood(activeNeighborhoodFilter);
+    return;
+  }
+  // Re-render home (renderHome handles price opacity internally)
+  renderHome();
+}
+
+// ════════════════════════════════════════════
+// LANDLORD
+// ════════════════════════════════════════════
+let landlordLoggedIn = false;
+
+function openLandlordModal(){ document.getElementById('landlordModal').classList.add('show'); }
+function closeLandlordModal(){ document.getElementById('landlordModal').classList.remove('show'); }
+
+function setLLTab(tab, el){
+  document.querySelectorAll('.ll-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('llLoginForm').style.display  = tab==='login'    ? 'block':'none';
+  document.getElementById('llRegisterForm').style.display = tab==='register' ? 'block':'none';
+}
+
+function landlordLogin(){
+  const nameEl = document.getElementById('llBizName');
+  const name = nameEl ? nameEl.value.trim() || 'Lexington Properties LLC' : 'Lexington Properties LLC';
+  landlordLoggedIn = true;
+  closeLandlordModal();
+  document.getElementById('llName').textContent = name;
+  // Swap nav button to logged-in state
+  document.getElementById('navLandlordArea').innerHTML=`
+    <div class="landlord-logged-in" onclick="showPage('pageLandlord')">
+      <div class="landlord-avatar">LL</div>
+      <span style="font-size:.82rem;opacity:.85">My Portal</span>
+    </div>`;
+  showPage('pageLandlord');
+}
+
+function landlordLogout(){
+  landlordLoggedIn = false;
+  document.getElementById('navLandlordArea').innerHTML=`
+    <button class="nav-btn-gold" onclick="openLandlordModal()">Landlord Login</button>`;
+  goHome();
+}
+
+function cancelRespond(areaId){
+  const area = document.getElementById(areaId);
+  area.querySelector('textarea').value='';
+}
+
+function postRespond(areaId, postedId){
+  const area = document.getElementById(areaId);
+  const ta = area.querySelector('textarea');
+  if(!ta.value.trim()){ ta.style.borderColor='#d32f2f'; return; }
+  area.style.display='none';
+  document.getElementById(postedId).classList.add('show');
+  showToast('Response posted successfully.','success');
+}
+
+// ════════════════════════════════════════════
+// MAP
+// ════════════════════════════════════════════
+const NBHD_COORDS = {
+  // Lexington city — GPS-verified coordinates
+  'downtown':    { lat: 37.7843, lng: -79.4428, radius: 320 },
+  'northlex':    { lat: 37.7960, lng: -79.4450, radius: 380 },
+  'southlex':    { lat: 37.7720, lng: -79.4440, radius: 420 },
+  'jordans':     { lat: 37.7815, lng: -79.4310, radius: 250 },
+  'campusedge':  { lat: 37.7890, lng: -79.4449, radius: 270 },
+  // Rockbridge County — user-provided GPS coordinates (DMS converted to decimal)
+  // Windfall Hill: 37°48'11.86"N 79°25'49.63"W → 37.8033, -79.4305
+  'windfall':    { lat: 37.8033, lng: -79.4305, radius: 260 },
+  // Kappa Hill: 37°48'05.39"N 79°25'41.23"W → 37.8015, -79.4281
+  'kappahill':   { lat: 37.8015, lng: -79.4281, radius: 200 },
+  // Furrs Mill Road (Poles): 37°47'39.74"N 79°26'00.62"W → 37.7944, -79.4335
+  'furrsmill':   { lat: 37.7944, lng: -79.4335, radius: 380 },
+  // Greenhouse Road: County Seat at 37°47'40.82"N 79°25'54.10"W → 37.7947, -79.4317
+  'greenhouse':  { lat: 37.7947, lng: -79.4317, radius: 350 },
+  // 'otherhouses' intentionally omitted — appears via user-submitted geocoded pins only
+};
+
+let mapInstance = null;
+// Persisted user-geocoded pins: [{label, lat, lng, nbhdId, locName, ts}]
+let _userPins = JSON.parse(localStorage.getItem('rma_user_pins') || '[]');
+let _userPinLayers = [];
+
+function saveUserPin(label, lat, lng, nbhdId, locName){
+  // Deduplicate by label
+  _userPins = _userPins.filter(p => p.label !== label);
+  _userPins.push({ label, lat, lng, nbhdId, locName, ts: Date.now() });
+  localStorage.setItem('rma_user_pins', JSON.stringify(_userPins));
+  refreshUserPins();
+}
+
+function refreshUserPins(){
+  if(!mapInstance) return;
+  _userPinLayers.forEach(l => mapInstance.removeLayer(l));
+  _userPinLayers = [];
+  _userPins.forEach(p => {
+    const revs = getReviews(p.nbhdId, p.locName);
+    const avg = avgRating(revs);
+    const col = avg === null ? '#607d8b' : avg >= 4 ? '#2e7d32' : avg >= 3 ? '#f57f17' : '#c62828';
+    const circle = L.circle([p.lat, p.lng], {
+      radius: 60, color: col, fillColor: col, fillOpacity: 0.55, weight: 2,
+    }).addTo(mapInstance);
+    const popup = `<div class="map-popup"><div class="map-popup-name">${p.label}</div><div class="map-popup-type">${revs.length} review${revs.length!==1?'s':''}</div><span class="map-popup-link" onclick="goNeighborhood('${p.nbhdId}')">View →</span></div>`;
+    circle.bindPopup(popup, { closeButton: false });
+    circle.on('mouseover', function(){ this.openPopup(); });
+    _userPinLayers.push(circle);
+  });
+}
+
+function initMap(){
+  if(mapInstance) return;
+  mapInstance = L.map('neighborhoodMap', { zoomControl: true, scrollWheelZoom: false })
+    .setView([37.785, -79.452], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18,
+  }).addTo(mapInstance);
+
+  NEIGHBORHOODS.forEach(n => {
+    const coords = NBHD_COORDS[n.id];
+    if(!coords) return;
+
+    const a = nbhdAvg(n);
+    const fillColor = a === null ? '#9aa3b0' : a >= 4 ? '#2e7d32' : a >= 3 ? '#f57f17' : '#c62828';
+
+    const circle = L.circle([coords.lat, coords.lng], {
+      radius: coords.radius,
+      color: fillColor,
+      fillColor: fillColor,
+      fillOpacity: 0.18,
+      weight: 3,
+      dashArray: null,
+    }).addTo(mapInstance);
+
+    const popupHTML = `
+      <div class="map-popup">
+        <div class="map-popup-name">${n.name}</div>
+        <div class="map-popup-type">${n.locations.length} properties · ${nbhdTotReviews(n)} review${nbhdTotReviews(n)!==1?'s':''}</div>
+        <div class="map-popup-rating">
+          <span class="map-popup-avg" style="color:${fillColor}">${fmtRating(a)}</span>
+          <span style="color:var(--star);font-size:.85rem">${a !== null ? '★'.repeat(Math.round(a)) : '—'}</span>
+        </div>
+        <div class="map-popup-desc">${n.desc}</div>
+        <span class="map-popup-link" onclick="goNeighborhood('${n.id}')">View properties →</span>
+      </div>`;
+
+    circle.bindPopup(popupHTML, { closeButton: false, offset: [0, -4] });
+    circle.on('mouseover', function(){ this.openPopup(); });
+    circle.on('click', function(){ goNeighborhood(n.id); });
+
+    // Label marker
+    const label = L.divIcon({
+      className: '',
+      html: `<div style="background:${fillColor};color:#fff;font-size:.7rem;font-weight:800;padding:4px 10px;border-radius:14px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);letter-spacing:.2px;pointer-events:none;border:2px solid rgba(255,255,255,.6)">${n.name}</div>`,
+      iconAnchor: [0, 10],
+    });
+    L.marker([coords.lat, coords.lng], { icon: label, interactive: false }).addTo(mapInstance);
+  });
+
+  // Render any previously saved user-geocoded pins
+  refreshUserPins();
+}
+
+// ════════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════════
+// Boot — render immediately, load reviews in background
+renderHome();
+showPage('pageHome');
+setTimeout(initMap, 50);
+renderRequests();
+
+if(sessionStorage.getItem('lexrent_verified')){
+  document.getElementById('ageGate').style.display='none';
+}
+
+// Load reviews from Supabase after page is visible, then re-render
+loadAllReviews().then(()=>{ renderHome(); }).catch(e=>console.warn('Reviews load failed:',e));
+</script>
+</body>
+</html>
